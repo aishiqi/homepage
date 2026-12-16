@@ -125,7 +125,7 @@ const appPage = (a) => page({
     <div class="pick">${a.shots.map((s, i) => `<button type="button"${i ? '' : ' aria-current="true"'}>${s.name}</button>`).join('')}</div>
     <div class="stage" style="--shape:${a.shots[0].w}/${a.shots[0].h}">
       <div class="strip" tabindex="0">${a.shots.map((s, i) => `
-        <figure><button type="button"><img${s.window ? ' class="window"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></button><figcaption>${esc(s.text)}</figcaption></figure>`).join('')}
+        <figure><button type="button"><img${s.window ? ' class="window"' : s.small ? ' class="small"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></button><figcaption>${esc(s.text)}</figcaption></figure>`).join('')}
       </div>
       <div class="arrows">
         <button type="button" aria-label="Previous screenshot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2v12L3 8z"/></svg></button>

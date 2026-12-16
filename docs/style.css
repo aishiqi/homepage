@@ -103,6 +103,7 @@ a.button:hover { filter: brightness(1.15); } .field a.button:hover { filter: non
 .strip figure { flex: 0 0 100%; scroll-snap-align: center; }
 .strip img { width: 100%; aspect-ratio: var(--shape); object-fit: contain; object-position: top; border-radius: 14px; box-shadow: 0 0 0 1px #0000001f, 0 22px 24px -18px #0006; background: #fff; }
 .strip .window { border-radius: 2.4% / 3.4%; background: none; }
+.strip .small { object-fit: scale-down; object-position: center; padding: 3%; background: #dcdbe6; } /* a small picture keeps its size, so it stays sharp */
 .strip button { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 14px; cursor: zoom-in; }
 figcaption { margin-top: 26px; min-height: 3em; text-align: center; text-wrap: balance; font-size: 18px; line-height: 1.5; }
 /* As large as a screenshot, to keep the buttons halfway up its sides. */
@@ -117,6 +118,7 @@ figcaption { margin-top: 26px; min-height: 3em; text-align: center; text-wrap: b
 .viewer:focus { outline: none; }
 .viewer img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; border-radius: 10px; background: #fff; box-shadow: 0 20px 60px #0009; cursor: zoom-out; -webkit-user-drag: none; -webkit-touch-callout: none; }
 .viewer img.window { border-radius: 2.4% / 3.4%; background: none; }
+.viewer img.small { border-radius: 22px; background: none; }
 .viewer img.glide { transition: transform .25s ease-out; }
 .viewer button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 24px; background: none; color: #fff; }
 .viewer button:hover { background: #fff3; }

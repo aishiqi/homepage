@@ -75,6 +75,7 @@ export const apps = [
       { file: 'macrightclick-open-apps.webp', w: 1800, h: 1203, window: true, name: 'Apps', text: 'Choose which apps can open what you clicked.', alt: 'The Open Apps settings, with a switch for each app and a box that moves it to the main menu.' },
       { file: 'macrightclick-new-file.webp', w: 1800, h: 1203, window: true, name: 'New files', text: 'Turn file types on or off, or add your own.', alt: 'The New File settings, listing Text, Markdown, Swift, Python and other file types with their file names.' },
       { file: 'macrightclick-scripts.webp', w: 1800, h: 1203, window: true, name: 'Scripts', text: 'Write a bash script, and insert the path you clicked.', alt: 'The script editor, with a bash script and buttons that insert values such as $FOLDER and $FILE.' },
+      { file: 'macrightclick-menu.webp', w: 428, h: 364, small: true, name: 'Finder menu', text: 'Your items, right in the Finder menu.', alt: 'The Finder right-click menu with New Folder, Copy File Path, Copy Dir Path, Open Terminal, New File, Open In and Scripts.' },
     ],
     featuresTitle: 'The shortcuts Finder leaves out',
     features: [

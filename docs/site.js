@@ -93,7 +93,7 @@ function viewer(pics, seen) {
   const fit = () => {
     const pw = +pics[at].getAttribute('width'), ph = +pics[at].getAttribute('height');
     const side = innerWidth < 600 ? 8 : 40, above = innerHeight < 500 ? 8 : 76; // room for the buttons on taller screens
-    const scale = Math.min((innerWidth - 2 * side) / pw, (innerHeight - 2 * above) / ph);
+    const scale = Math.min((innerWidth - 2 * side) / pw, (innerHeight - 2 * above) / ph, 1); // never larger than the picture, which would blur it
     w = pw * scale; h = ph * scale; zoom = 1;
     img.style.width = `${w}px`; img.style.height = `${h}px`;
     settle();
