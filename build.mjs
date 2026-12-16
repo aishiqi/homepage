@@ -95,10 +95,13 @@ function action(a) {
 }
 
 const timed = [['Give', .07], ['your', .27], ['eyes', .42], ['a', .67], ['rest.', .75], 0, ['Press', 1.7], ['play,', 1.97], ['and', 2.45], ['the', 2.54], ['page', 2.64], ['starts', 2.92], ['talking.', 3.17], 0, ['Each', 4.16], ['word', 4.46], ['lights', 4.74], ['up', 4.96], ['as', 5.11], ['you', 5.21], ['hear', 5.33], ['it,', 5.56], ['so', 5.96], ['you', 6.08], ['never', 6.26], ['lose', 6.56], ['your', 6.78], ['place.', 6.91]];
-const sample = `<section class="sample wrap" id="sample" aria-label="Voice sample">
-  <button type="button" aria-label="Play the sample"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M7 4v16l13-8z"/><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+const sample = `<section class="sample" id="sample" aria-label="Voice sample">
   <p><span class="s">${timed.map((w) => (w ? `<span class="w" data-t="${w[1]}">${w[0]}</span>` : '</span><span class="s">')).join(' ').replaceAll(' </span><span class="s"> ', '</span> <span class="s">')}</span></p>
-  <small>Kokoro, voice “Heart”</small>
+  <div class="player">
+    <button type="button" aria-label="Play the sample"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M7 4v16l13-8z"/><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <div class="track"><i></i></div>
+    <small>Kokoro, voice “Heart”</small>
+  </div>
   <audio src="../sample.mp3" preload="none"></audio>
 </section>`;
 
@@ -110,14 +113,14 @@ const appPage = (a) => page({
   body: `<main>
 <div class="hero">${a.github ? `
   <nav class="wrap bar" aria-label="${esc(a.name)}"><b>${icon(a, '../', 36)}${esc(a.name)}</b><a href="#features">Features</a><a href="${a.download}">Download</a><a href="${a.github}">${octocat}GitHub</a></nav>` : ''}
-  <div class="wrap lead">${a.github ? '' : `
+  ${a.sample ? '<div class="wrap split">' : ''}<div class="${a.sample ? '' : 'wrap '}lead">${a.github ? '' : `
     <p class="name">${icon(a, '../', 56)}<span><b>${esc(a.name)}</b>${a.kind}</span></p>`}
     <h1>${esc(a.title)}</h1>
     <p>${esc(a.intro)}</p>
     <div class="get">${action(a)}</div>
     <p class="note">${esc(a.note)}</p>
   </div>
-  ${a.sample ? sample : ''}
+  ${a.sample ? `${sample}</div>` : ''}
   <section class="shots wrap" aria-label="Screenshots">
     <div class="pick">${a.shots.map((s, i) => `<button type="button"${i ? '' : ' aria-current="true"'}>${s.name}</button>`).join('')}</div>
     <div class="stage" style="--shape:${a.shots[0].w}/${a.shots[0].h}">

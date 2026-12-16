@@ -163,12 +163,13 @@ function viewer(pics, seen) {
 // Voice sample: lights up each word as it is spoken.
 const sample = document.getElementById('sample');
 if (sample) {
-  const audio = sample.querySelector('audio'), button = sample.querySelector('button'), words = [...sample.querySelectorAll('.w')];
+  const audio = sample.querySelector('audio'), button = sample.querySelector('button'), words = [...sample.querySelectorAll('.w')], done = sample.querySelector('.track i');
   const playing = () => !audio.paused && !audio.ended;
   const show = () => {
     const now = audio.ended || !audio.currentTime ? null : words.findLast((w) => +w.dataset.t <= audio.currentTime + .03);
     for (const w of words) w.classList.toggle('on', w === now);
     for (const s of sample.querySelectorAll('.s')) s.classList.toggle('on', !!now && s.contains(now));
+    done.style.width = audio.ended ? 0 : `${audio.currentTime / (audio.duration || 8) * 100}%`;
     sample.classList.toggle('playing', playing());
     button.setAttribute('aria-label', playing() ? 'Pause the sample' : 'Play the sample');
     if (playing()) requestAnimationFrame(show);
