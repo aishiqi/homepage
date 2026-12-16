@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MacRightClick for Mac</title>
-<meta name="description" content="Put new files, your apps and your own scripts in the Finder right-click menu.">
+<title>MacRightClick: Customize the Finder Right-Click Menu</title>
+<meta name="description" content="Free Mac app that adds your own items to the Finder right-click menu. Create files, open folders in any app, run scripts and copy paths.">
 <link rel="canonical" href="https://oftensoft.com/macrightclick/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OftenSoft">
-<meta property="og:title" content="MacRightClick for Mac">
-<meta property="og:description" content="Put new files, your apps and your own scripts in the Finder right-click menu.">
+<meta property="og:title" content="MacRightClick: Customize the Finder Right-Click Menu">
+<meta property="og:description" content="Free Mac app that adds your own items to the Finder right-click menu. Create files, open folders in any app, run scripts and copy paths.">
 <meta property="og:url" content="https://oftensoft.com/macrightclick/">
-<meta property="og:image" content="https://oftensoft.com/img/macrightclick-open-apps.webp">
+<meta property="og:image" content="https://oftensoft.com/img/share-macrightclick.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","@id":"https://oftensoft.com/macrightclick/#app","name":"MacRightClick","description":"Free Mac app that adds your own items to the Finder right-click menu. Create files, open folders in any app, run scripts and copy paths.","url":"https://oftensoft.com/macrightclick/","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS","image":"https://oftensoft.com/img/share-macrightclick.jpg","screenshot":["https://oftensoft.com/img/macrightclick-open-apps.webp","https://oftensoft.com/img/macrightclick-new-file.webp","https://oftensoft.com/img/macrightclick-scripts.webp"],"featureList":["New file, right here","Open in any app","Run your scripts","Copy a path","Open Terminal","A menu your size"],"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"downloadUrl":"https://github.com/aishiqi/MacRightClick/releases/download/v1.0.1/MacRightClick-1.0.1.dmg","publisher":{"@id":"https://oftensoft.com/#maker"}},{"@type":"Organization","@id":"https://oftensoft.com/#maker","name":"OftenSoft","url":"https://oftensoft.com/","logo":"https://oftensoft.com/img/oftensoft-512.png","sameAs":["https://github.com/aishiqi"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OftenSoft","item":"https://oftensoft.com/"},{"@type":"ListItem","position":2,"name":"MacRightClick","item":"https://oftensoft.com/macrightclick/"}]}]}</script>
 <link rel="icon" href="../img/macrightclick.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body class="violet own">
@@ -42,9 +47,9 @@
     <div class="pick"><button type="button" aria-current="true">Apps</button><button type="button">New files</button><button type="button">Scripts</button></div>
     <div class="stage" style="--shape:1800/1203">
       <div class="strip" tabindex="0">
-        <figure><img class="window" src="../img/macrightclick-open-apps.webp" width="1800" height="1203" alt="The Open Apps settings, with a switch for each app and a box that moves it to the main menu."><figcaption>Choose which apps can open what you clicked.</figcaption></figure>
-        <figure><img class="window" src="../img/macrightclick-new-file.webp" width="1800" height="1203" alt="The New File settings, listing Text, Markdown, Swift, Python and other file types with their file names." loading="lazy"><figcaption>Turn file types on or off, or add your own.</figcaption></figure>
-        <figure><img class="window" src="../img/macrightclick-scripts.webp" width="1800" height="1203" alt="The script editor, with a bash script and buttons that insert values such as $FOLDER and $FILE." loading="lazy"><figcaption>Write a bash script, and insert the path you clicked.</figcaption></figure>
+        <figure><a href="../img/macrightclick-open-apps.webp"><img class="window" src="../img/macrightclick-open-apps.webp" width="1800" height="1203" alt="The Open Apps settings, with a switch for each app and a box that moves it to the main menu." fetchpriority="high"></a><figcaption>Choose which apps can open what you clicked.</figcaption></figure>
+        <figure><a href="../img/macrightclick-new-file.webp"><img class="window" src="../img/macrightclick-new-file.webp" width="1800" height="1203" alt="The New File settings, listing Text, Markdown, Swift, Python and other file types with their file names." loading="lazy"></a><figcaption>Turn file types on or off, or add your own.</figcaption></figure>
+        <figure><a href="../img/macrightclick-scripts.webp"><img class="window" src="../img/macrightclick-scripts.webp" width="1800" height="1203" alt="The script editor, with a bash script and buttons that insert values such as $FOLDER and $FILE." loading="lazy"></a><figcaption>Write a bash script, and insert the path you clicked.</figcaption></figure>
       </div>
       <div class="arrows">
         <button type="button" aria-label="Previous screenshot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2v12L3 8z"/></svg></button>
@@ -78,6 +83,17 @@
   </dl>
   <p class="links"><a href="https://github.com/aishiqi/MacRightClick/issues">Report a problem</a></p>
 </div></section>
+<section class="band wrap">
+  <h2>Common questions</h2>
+  <div class="features faq">
+    <div><h3>How do I add items to the Finder right-click menu?</h3><p>Drag MacRightClick to Applications, open it, and click Activate in Setup. Then right-click in Finder. The app’s settings decide what the menu shows.</p></div>
+    <div><h3>The new items don’t show up. What can I do?</h3><p>Open Setup in MacRightClick and check that the Finder extension is enabled. If it is off, click Activate, or turn it on with Open Extension Settings.</p></div>
+    <div><h3>Is MacRightClick free?</h3><p>Yes. It is a free download, and its source code is on GitHub.</p></div>
+    <div><h3>Can I add my own file types and apps?</h3><p>Yes. Add a file type by its extension or full name, and pick any app on your Mac.</p></div>
+    <div><h3>Why is it not in the Mac App Store?</h3><p>App Store apps must run in a sandbox, which would get in the way of scripts and of creating files in any folder. The download is signed and notarized by Apple.</p></div>
+    <div><h3>Does it send my files anywhere?</h3><p>No. Everything happens on your Mac, and the app does not connect to the internet. Your own scripts can do whatever you write in them.</p></div>
+  </div>
+</section>
 </main>
 <footer><div class="wrap"><a class="brand" href="../">OftenSoft</a><a href="../mactreesize/">MacTreeSize</a><a href="../macrightclick/">MacRightClick</a><a href="../free-ai-text-to-speech/">Free AI Text to Speech</a><a href="../vocabulary-highlighter/">Vocabulary Highlighter</a><a href="../chat-for-yelp/">Chat for Yelp</a></div></footer>
 <script src="../site.js"></script>

@@ -1,4 +1,5 @@
 // Every app on the site. The gallery, the Apps menu and the app pages are all made from this list.
+// `search` is what Google shows: keep its title under 60 characters and its text under 160.
 //
 // Publishing an extension: set its `store` to the Chrome Web Store address and run `node build.mjs`.
 // The inactive "Add to Chrome" button then becomes a real link everywhere. A Mac app works the same way with `download`.
@@ -6,6 +7,7 @@
 export const apps = [
   {
     slug: 'mactreesize',
+    search: { title: 'MacTreeSize: Free Disk Space Analyzer for Mac', text: 'Free disk space analyzer for Mac. See which folders and files take up storage, largest first, with a treemap, then move what you don’t need to the Trash.', category: 'UtilitiesApplication' },
     name: 'MacTreeSize',
     kind: 'Mac app',
     icon: 'mactreesize.png',
@@ -16,7 +18,7 @@ export const apps = [
     intro: 'MacTreeSize scans a folder or a whole drive, sorts everything by size, and helps you clean it up safely.',
     download: 'https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip',
     note: 'Free. For Apple silicon and Intel Macs with macOS 13 or later.',
-    cover: { file: 'mactreesize-tree.webp', at: '0 5%' },
+    cover: { file: 'mactreesize-tree.webp', at: '0 5%', alt: 'MacTreeSize showing folders on a Mac sorted by size' },
     shots: [
       { file: 'mactreesize-tree.webp', w: 1800, h: 1261, window: true, name: 'Tree', text: 'Folders sorted by size, with a map of what fills them.', alt: 'A folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.' },
       { file: 'mactreesize-largest-files.webp', w: 1800, h: 1259, window: true, name: 'Largest files', text: 'The biggest files in one list, wherever they are.', alt: 'The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes.' },
@@ -43,6 +45,14 @@ export const apps = [
         ['⌥⌘⌫', 'Delete immediately'],
       ],
     },
+    faq: [
+      ['How do I see what is taking up space on my Mac?', 'Open MacTreeSize and choose a folder or a whole drive. The largest folders come first, so you can open them one by one until you find what fills the disk. The Largest files list skips the folders altogether.'],
+      ['Is MacTreeSize free?', 'Yes. It is a free download, and its source code is on GitHub.'],
+      ['Is it like TreeSize for Windows?', 'It does a similar job on a Mac: a folder tree sorted by size, with the share each folder takes. It is a separate app and is not connected with TreeSize or its makers.'],
+      ['Does it delete anything by itself?', 'No. It only shows sizes until you choose something to remove. Move to Trash lets you put things back; Delete Immediately does not.'],
+      ['Why are some folders marked as unreadable?', 'macOS protects some folders. Allow Full Disk Access for MacTreeSize in System Settings, under Privacy & Security, then scan again.'],
+      ['Do my file names leave my Mac?', 'No. Scans are saved only on your Mac. They hold file names and sizes, never contents, and you can delete them in Settings.'],
+    ],
     links: [
       ['Report a problem', 'https://github.com/aishiqi/MacTreeSize/issues'],
     ],
@@ -102,17 +112,18 @@ export const apps = [
   },
   {
     slug: 'free-ai-text-to-speech',
+    search: { title: 'Free AI Text to Speech: Chrome Extension That Reads Aloud', text: 'Free Chrome extension that reads web pages aloud with natural AI voices. Runs on your own computer, works offline, with no account and no character limit.', category: 'BrowserApplication' },
     name: 'Free AI Text to Speech',
     kind: 'Chrome extension',
     icon: 'free-ai-text-to-speech.svg',
     look: 'blue',
     tagline: 'Reads any web page aloud with natural AI voices that run on your own computer.',
-    title: 'Listen to web pages',
+    title: 'Listen to web pages with free AI voices',
     intro: 'Press play and it finds the main text of a page, skips the menus and sidebars, and reads it aloud. The voice runs on your own computer, so what you read stays with you.',
     store: null,
     note: 'Free, with no account and no character limit.',
     sample: true,
-    cover: { file: 'tts-reading.webp', at: '22% 19%' },
+    cover: { file: 'tts-reading.webp', at: '22% 19%', alt: 'An article read aloud in Chrome, with the spoken sentence highlighted' },
     shots: [
       { file: 'tts-reading.webp', w: 1280, h: 800, name: 'Reading', text: 'The sentence and the word being spoken light up as you listen.', alt: 'An article being read aloud, with the current sentence and word highlighted and a small player at the lower right.' },
       { file: 'tts-speed.webp', w: 1280, h: 800, name: 'Speed', text: 'Change the speed from the player, up to 5×.', alt: 'The player with its speed panel open, set to 2 times.' },
@@ -138,6 +149,14 @@ export const apps = [
         ['MMS', '10 languages. 38 MB for each.'],
       ],
     },
+    faq: [
+      ['How do I have Chrome read a web page aloud?', 'Open an article and click the round play button at the lower right. The extension finds the main text and starts reading. To hear just one part, select it and press the small play button beside it.'],
+      ['Is it really free?', 'Yes. There is no account and no character limit. The speech is made on your own computer, so there is no server to pay for.'],
+      ['Does it work offline?', 'Yes, once a voice is downloaded. The first download needs a connection.'],
+      ['Which languages can it read?', 'Kokoro and KittenTTS speak English. Supertonic 3 covers 31 languages, and MMS offers small downloads for 10. Chinese is not supported yet.'],
+      ['Can it read PDFs?', 'Not at the moment. Chrome does not let it work in its PDF viewer. It reads normal web pages.'],
+      ['Do I need a graphics card?', 'No. Without a supported one, a smaller version of the voice runs on the processor. A graphics card helps at high speeds.'],
+    ],
     links: [
       ['Support', 'https://aishiqi.github.io/free-ai-tts/support.html'],
       ['Privacy policy', 'https://aishiqi.github.io/free-ai-tts/privacy.html'],
@@ -145,6 +164,7 @@ export const apps = [
   },
   {
     slug: 'vocabulary-highlighter',
+    search: { title: 'Vocabulary Highlighter: Learn English Words as You Read', text: 'Learn English vocabulary in Chrome. Hover over a word for its Chinese meaning, save it, and see it highlighted on web pages and in YouTube captions.', category: 'EducationalApplication' },
     name: 'Vocabulary Highlighter',
     kind: 'Chrome extension',
     icon: 'vocabulary-highlighter.png',
@@ -154,7 +174,7 @@ export const apps = [
     intro: 'Hover over an English word to see what it means in Chinese. Save it, and it is highlighted on every page you open from then on.',
     store: null,
     note: 'Needs a free account, which keeps your words in sync between browsers.',
-    cover: { file: 'vocab-hover.webp', at: '20% 27%' },
+    cover: { file: 'vocab-hover.webp', at: '20% 27%', alt: 'An article with saved English words highlighted and a card explaining one of them' },
     shots: [
       { file: 'vocab-hover.webp', w: 1600, h: 1000, name: 'On a page', text: 'Saved words are highlighted, and a card explains the one you point at.', alt: 'An article with saved words highlighted in several colors, and a card explaining the word “drought”.' },
       { file: 'vocab-words.webp', w: 1600, h: 1000, name: 'Your words', text: 'All your saved words, with their meanings and labels.', alt: 'The word list beside the entry for “resilient”, with its meaning and labels.' },
@@ -179,10 +199,19 @@ export const apps = [
         ['Off switch', 'Disable it on single websites, or everywhere at once.'],
       ],
     },
+    faq: [
+      ['How does it help me learn English words?', 'You save a word once, then meet it again in what you already read and watch. Each time, it is highlighted, and its meaning is one hover away.'],
+      ['Which dictionary does it use?', 'Youdao. The card shows the Chinese meaning together with the rest of the Youdao entry.'],
+      ['Does it work on YouTube?', 'Yes, on videos with English captions. Your words are colored and translated in the captions, and a list beside the video jumps to each sentence that uses one.'],
+      ['Can I import a word list?', 'Yes, from a CSV file. Only a column with the words is needed. You see a preview before anything changes.'],
+      ['Does it find other forms of a word?', 'Yes. If you save “run”, it also highlights “ran” and “running”. Phrases work too.'],
+      ['Will I lose my words if I change computers?', 'No. Sign in to the same account and your words, labels and notes are there.'],
+    ],
     links: [],
   },
   {
     slug: 'chat-for-yelp',
+    search: { title: 'Chat for Yelp: Mac App for Your Yelp Project Messages', text: 'A Mac app in development for your Yelp project messages. Compare businesses with groups, notes, reminders and search. Not connected with Yelp.', category: 'BusinessApplication' },
     name: 'Chat for Yelp',
     kind: 'Mac app',
     icon: 'chat-for-yelp.svg',
@@ -193,7 +222,7 @@ export const apps = [
     download: null,
     soon: 'Working on it', // shown instead of "Coming soon"
     note: 'An independent app, not made by or connected with Yelp.',
-    cover: { file: 'chat-for-yelp-chats.webp', at: '0 0' },
+    cover: { file: 'chat-for-yelp-chats.webp', at: '0 0', alt: 'Chat for Yelp showing the businesses in a kitchen project' },
     shots: [
       { file: 'chat-for-yelp-chats.webp', w: 1800, h: 1140, name: 'Chats', text: 'Every business in a project, with your own groups, stars and notes.', alt: 'A kitchen project with businesses sorted into groups, next to an open chat with one of them.' },
       { file: 'chat-for-yelp-search.webp', w: 1800, h: 1140, name: 'Search', text: 'Find a word in any chat, note or to-do.', alt: 'Search results for “counter”, with one to-do and four messages from different chats.' },
@@ -218,6 +247,11 @@ export const apps = [
         ['Changes at Yelp', 'The app relies on Yelp’s website, so a change there can interrupt it until it is updated.'],
       ],
     },
+    faq: [
+      ['Who is it for?', 'People who asked for quotes on Yelp and want to keep track of the answers. It is for customers, not for business owners.'],
+      ['Is this an official Yelp app?', 'No. It is an independent app, not made by or connected with Yelp.'],
+      ['Can I download it now?', 'Not yet. It is still being worked on.'],
+    ],
     links: [],
   },
 ];

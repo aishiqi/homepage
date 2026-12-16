@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MacTreeSize for Mac</title>
-<meta name="description" content="See what takes up space on your Mac, and clean it up safely.">
+<title>MacTreeSize: Free Disk Space Analyzer for Mac</title>
+<meta name="description" content="Free disk space analyzer for Mac. See which folders and files take up storage, largest first, with a treemap, then move what you don’t need to the Trash.">
 <link rel="canonical" href="https://oftensoft.com/mactreesize/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OftenSoft">
-<meta property="og:title" content="MacTreeSize for Mac">
-<meta property="og:description" content="See what takes up space on your Mac, and clean it up safely.">
+<meta property="og:title" content="MacTreeSize: Free Disk Space Analyzer for Mac">
+<meta property="og:description" content="Free disk space analyzer for Mac. See which folders and files take up storage, largest first, with a treemap, then move what you don’t need to the Trash.">
 <meta property="og:url" content="https://oftensoft.com/mactreesize/">
-<meta property="og:image" content="https://oftensoft.com/img/mactreesize-tree.webp">
+<meta property="og:image" content="https://oftensoft.com/img/share-mactreesize.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","@id":"https://oftensoft.com/mactreesize/#app","name":"MacTreeSize","description":"Free disk space analyzer for Mac. See which folders and files take up storage, largest first, with a treemap, then move what you don’t need to the Trash.","url":"https://oftensoft.com/mactreesize/","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS","image":"https://oftensoft.com/img/share-mactreesize.jpg","screenshot":["https://oftensoft.com/img/mactreesize-tree.webp","https://oftensoft.com/img/mactreesize-largest-files.webp"],"featureList":["Tree, largest first","Map of sizes","Largest files","Filter and export","Live results","Reads only what changed"],"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"downloadUrl":"https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip","publisher":{"@id":"https://oftensoft.com/#maker"}},{"@type":"Organization","@id":"https://oftensoft.com/#maker","name":"OftenSoft","url":"https://oftensoft.com/","logo":"https://oftensoft.com/img/oftensoft-512.png","sameAs":["https://github.com/aishiqi"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OftenSoft","item":"https://oftensoft.com/"},{"@type":"ListItem","position":2,"name":"MacTreeSize","item":"https://oftensoft.com/mactreesize/"}]}]}</script>
 <link rel="icon" href="../img/mactreesize.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body class="green own">
@@ -42,8 +47,8 @@
     <div class="pick"><button type="button" aria-current="true">Tree</button><button type="button">Largest files</button></div>
     <div class="stage" style="--shape:1800/1261">
       <div class="strip" tabindex="0">
-        <figure><img class="window" src="../img/mactreesize-tree.webp" width="1800" height="1261" alt="A folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu."><figcaption>Folders sorted by size, with a map of what fills them.</figcaption></figure>
-        <figure><img class="window" src="../img/mactreesize-largest-files.webp" width="1800" height="1259" alt="The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes." loading="lazy"><figcaption>The biggest files in one list, wherever they are.</figcaption></figure>
+        <figure><a href="../img/mactreesize-tree.webp"><img class="window" src="../img/mactreesize-tree.webp" width="1800" height="1261" alt="A folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu." fetchpriority="high"></a><figcaption>Folders sorted by size, with a map of what fills them.</figcaption></figure>
+        <figure><a href="../img/mactreesize-largest-files.webp"><img class="window" src="../img/mactreesize-largest-files.webp" width="1800" height="1259" alt="The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes." loading="lazy"></a><figcaption>The biggest files in one list, wherever they are.</figcaption></figure>
       </div>
       <div class="arrows">
         <button type="button" aria-label="Previous screenshot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2v12L3 8z"/></svg></button>
@@ -77,6 +82,17 @@
   </dl>
   <p class="links"><a href="https://github.com/aishiqi/MacTreeSize/issues">Report a problem</a></p>
 </div></section>
+<section class="band wrap">
+  <h2>Common questions</h2>
+  <div class="features faq">
+    <div><h3>How do I see what is taking up space on my Mac?</h3><p>Open MacTreeSize and choose a folder or a whole drive. The largest folders come first, so you can open them one by one until you find what fills the disk. The Largest files list skips the folders altogether.</p></div>
+    <div><h3>Is MacTreeSize free?</h3><p>Yes. It is a free download, and its source code is on GitHub.</p></div>
+    <div><h3>Is it like TreeSize for Windows?</h3><p>It does a similar job on a Mac: a folder tree sorted by size, with the share each folder takes. It is a separate app and is not connected with TreeSize or its makers.</p></div>
+    <div><h3>Does it delete anything by itself?</h3><p>No. It only shows sizes until you choose something to remove. Move to Trash lets you put things back; Delete Immediately does not.</p></div>
+    <div><h3>Why are some folders marked as unreadable?</h3><p>macOS protects some folders. Allow Full Disk Access for MacTreeSize in System Settings, under Privacy &amp; Security, then scan again.</p></div>
+    <div><h3>Do my file names leave my Mac?</h3><p>No. Scans are saved only on your Mac. They hold file names and sizes, never contents, and you can delete them in Settings.</p></div>
+  </div>
+</section>
 </main>
 <footer><div class="wrap"><a class="brand" href="../">OftenSoft</a><a href="../mactreesize/">MacTreeSize</a><a href="../macrightclick/">MacRightClick</a><a href="../free-ai-text-to-speech/">Free AI Text to Speech</a><a href="../vocabulary-highlighter/">Vocabulary Highlighter</a><a href="../chat-for-yelp/">Chat for Yelp</a></div></footer>
 <script src="../site.js"></script>

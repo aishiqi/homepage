@@ -9,7 +9,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const icon = (app, root, size) => `<img src="${root}img/${app.icon}" width="${size}" height="${size}" alt="">`;
 
 /** `root` leads from the page back to the home page, so the site also works in a subfolder. */
-const page = ({ root, path, title, description, image, look, body, current, index = true }) => `<!DOCTYPE html>
+const page = ({ root, path, title, description, look, body, current, data = [], index = true }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -22,8 +22,13 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${SITE}${path}">
-<meta property="og:image" content="${SITE}img/${image}">` : '<meta name="robots" content="noindex">'}
+<meta property="og:image" content="${SITE}img/share-${path.slice(0, -1) || 'home'}.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': data }).replaceAll('<', '\\u003c')}</script>` : '<meta name="robots" content="noindex">'}
 <link rel="icon" href="${root}img/${current ? current.icon : 'oftensoft.svg'}">
+<link rel="apple-touch-icon" href="${root}img/apple-touch-icon.png">
 <link rel="stylesheet" href="${root}style.css">
 </head>
 <body class="${look}">
@@ -44,16 +49,33 @@ ${body}
 
 const status = (a) => (a.download || a.store ? 'Available now' : a.soon ?? 'Coming soon');
 
+// What the site and each app are, in the form search engines read (schema.org).
+const maker = { '@type': 'Organization', '@id': `${SITE}#maker`, name: 'OftenSoft', url: SITE, logo: `${SITE}img/oftensoft-512.png`, sameAs: ['https://github.com/aishiqi'] };
+const software = (a) => ({
+  '@type': 'SoftwareApplication', '@id': `${SITE}${a.slug}/#app`, name: a.name, description: a.search.text, url: `${SITE}${a.slug}/`,
+  applicationCategory: a.search.category, operatingSystem: a.kind === 'Mac app' ? 'macOS' : 'Chrome',
+  image: `${SITE}img/share-${a.slug}.jpg`, screenshot: a.shots.map((s) => `${SITE}img/${s.file}`), featureList: a.features.map(([h]) => h),
+  ...(a.download || a.store ? { offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } } : {}),
+  ...(a.download ? { downloadUrl: a.download } : {}), ...(a.store ? { installUrl: a.store } : {}),
+  publisher: { '@id': maker['@id'] },
+});
+
 const home = page({
-  root: '', path: '', look: 'home', image: apps[0].cover.file,
-  title: 'OftenSoft: apps for Mac and Chrome',
-  description: `Free apps and extensions: ${apps.map((a) => a.name).join(', ')}.`,
+  root: '', path: '', look: 'home',
+  title: 'OftenSoft: Free Apps for Mac and Chrome',
+  description: 'Free apps for Mac and Chrome: find what fills your disk, listen to web pages with AI voices, and learn English words as you read.',
+  data: [
+    { '@type': 'WebSite', '@id': `${SITE}#site`, name: 'OftenSoft', alternateName: ['Often Soft', 'oftensoft.com'], url: SITE, publisher: { '@id': maker['@id'] } },
+    maker,
+    { '@type': 'ItemList', itemListElement: apps.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: `${SITE}${a.slug}/` })) },
+  ],
   body: `<main class="wrap">
   <h1>Free apps for Mac and Chrome</h1>
+  <p class="intro">Small tools for things you do often: clear a full disk, listen to an article, learn new English words, keep track of quotes.</p>
   <ul class="gallery">${apps.map((a) => `
     <li><a class="tile ${a.look}" href="${a.slug}/">
       <span class="about">${icon(a, '', 64)}<strong>${esc(a.name)}</strong><span>${esc(a.tagline)}</span><small>${a.kind}. ${status(a)}.</small></span>
-      <span class="cover"><img src="img/${a.cover.file}" alt="" style="object-position:${a.cover.at}"></span>
+      <span class="cover"><img src="img/${a.cover.file}" width="${a.shots[0].w}" height="${a.shots[0].h}" alt="${esc(a.cover.alt)}" style="object-position:${a.cover.at}"></span>
     </a></li>`).join('')}
   </ul>
 </main>`,
@@ -77,8 +99,10 @@ const sample = `<section class="sample wrap" id="sample" aria-label="Voice sampl
 </section>`;
 
 const appPage = (a) => page({
-  root: '../', path: `${a.slug}/`, look: a.github ? `${a.look} own` : a.look, current: a, image: a.cover.file,
-  title: a.name.includes(' for ') ? `${a.name}, a ${a.kind}` : `${a.name} for ${a.kind === 'Mac app' ? 'Mac' : 'Chrome'}`, description: a.tagline,
+  root: '../', path: `${a.slug}/`, look: a.github ? `${a.look} own` : a.look, current: a,
+  title: a.search.title, description: a.search.text,
+  data: [software(a), maker, { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'OftenSoft', item: SITE }, { '@type': 'ListItem', position: 2, name: a.name, item: `${SITE}${a.slug}/` }] }],
   body: `<main>
 <div class="hero">${a.github ? `
   <nav class="wrap bar" aria-label="${esc(a.name)}"><b>${icon(a, '../', 36)}${esc(a.name)}</b><a href="#features">Features</a><a href="${a.download}">Download</a><a href="${a.github}">${octocat}GitHub</a></nav>` : ''}
@@ -94,7 +118,7 @@ const appPage = (a) => page({
     <div class="pick">${a.shots.map((s, i) => `<button type="button"${i ? '' : ' aria-current="true"'}>${s.name}</button>`).join('')}</div>
     <div class="stage" style="--shape:${a.shots[0].w}/${a.shots[0].h}">
       <div class="strip" tabindex="0">${a.shots.map((s, i) => `
-        <figure><img${s.window ? ' class="window"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ''}><figcaption>${esc(s.text)}</figcaption></figure>`).join('')}
+        <figure><a href="../img/${s.file}"><img${s.window ? ' class="window"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></a><figcaption>${esc(s.text)}</figcaption></figure>`).join('')}
       </div>
       <div class="arrows">
         <button type="button" aria-label="Previous screenshot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2v12L3 8z"/></svg></button>
@@ -116,6 +140,12 @@ const appPage = (a) => page({
   </dl>${a.links.length ? `
   <p class="links">${a.links.map(([t, u]) => `<a href="${u}">${t}</a>`).join('')}</p>` : ''}
 </div></section>
+<section class="band wrap">
+  <h2>Common questions</h2>
+  <div class="features faq">${a.faq.map(([q, t]) => `
+    <div><h3>${esc(q)}</h3><p>${esc(t)}</p></div>`).join('')}
+  </div>
+</section>
 </main>`,
 });
 
@@ -125,12 +155,24 @@ const missing = page({
   body: '<main class="wrap"><h1>This page does not exist</h1><p class="lost"><a class="button" href="/">See all apps</a></p></main>',
 });
 
-await writeFile('docs/index.html', home);
+// The sitemap gives each page the day its content last changed.
+const before = await readFile('docs/sitemap.xml', 'utf8').catch(() => '');
+const today = new Date().toLocaleDateString('en-CA');
+const listed = [];
+async function publish(path, html) {
+  const old = await readFile(`docs/${path}index.html`, 'utf8').catch(() => '');
+  const date = before.match(new RegExp(`<loc>${SITE}${path}</loc><lastmod>([^<]+)`))?.[1];
+  listed.push(`<url><loc>${SITE}${path}</loc><lastmod>${old === html && date ? date : today}</lastmod></url>`);
+  await mkdir(`docs/${path}`, { recursive: true });
+  await writeFile(`docs/${path}index.html`, html);
+}
+
+await publish('', home);
 await writeFile('docs/404.html', missing);
 for (const a of apps) {
-  await mkdir(`docs/${a.slug}`, { recursive: true });
-  await writeFile(`docs/${a.slug}/index.html`, appPage(a));
-  for (const f of [a.icon, a.cover.file, ...a.shots.map((s) => s.file)]) await readFile(`docs/img/${f}`).catch(() => console.warn(`Missing picture: docs/img/${f}`));
+  await publish(`${a.slug}/`, appPage(a));
+  for (const f of [a.icon, a.cover.file, `share-${a.slug}.jpg`, ...a.shots.map((s) => s.file)]) await readFile(`docs/img/${f}`).catch(() => console.warn(`Missing picture: docs/img/${f}`));
 }
-await writeFile('docs/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', ...apps.map((a) => `${a.slug}/`)].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+await writeFile('docs/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${listed.join('')}</urlset>\n`);
+await writeFile('docs/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 console.log(`Built the home page and ${apps.length} app pages in docs/`);
