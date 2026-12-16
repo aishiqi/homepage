@@ -67,7 +67,7 @@ const software = (a) => ({
 const home = page({
   root: '', path: '', look: 'home',
   title: 'OftenSoft: Free Apps for Mac and Chrome',
-  description: 'Free apps for Mac and Chrome: find what fills your disk, listen to web pages with AI voices, and learn English words as you read.',
+  description: 'Free apps for Mac and Chrome: find files instantly, see what fills your disk, listen to web pages with AI voices, and learn English words as you read.',
   data: [
     { '@type': 'WebSite', '@id': `${SITE}#site`, name: 'OftenSoft', alternateName: ['Often Soft', 'oftensoft.com'], url: SITE, publisher: { '@id': maker['@id'] } },
     maker,
@@ -75,7 +75,7 @@ const home = page({
   ],
   body: `<main class="wrap">
   <h1>Free apps for Mac and Chrome</h1>
-  <p class="intro">Small tools for things you do often: clear a full disk, listen to an article, learn new English words, keep track of quotes.</p>
+  <p class="intro">Small tools for things you do often: find a file, clear a full disk, listen to an article, learn new English words, keep track of quotes.</p>
   <ul class="gallery">${apps.map((a) => `
     <li><a class="tile ${a.look}" href="${a.slug}/">
       <span class="about">${icon(a, '', 64)}<strong>${esc(a.name)}</strong><span>${esc(a.tagline)}</span><small>${a.kind}. ${status(a)}.</small></span>
