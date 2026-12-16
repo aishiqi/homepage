@@ -138,13 +138,13 @@ export const apps = [
     title: 'Your Yelp projects, in one window',
     intro: 'When you ask several businesses for a quote, the replies pile up. Chat for Yelp keeps them side by side, so you can compare, answer and remember what comes next.',
     download: null,
+    soon: 'Working on it', // shown instead of "Coming soon"
     note: 'An independent app, not made by or connected with Yelp.',
     cover: { file: 'chat-for-yelp-chats.webp', at: '0 0' },
     shots: [
       { file: 'chat-for-yelp-chats.webp', w: 1800, h: 1140, name: 'Chats', text: 'Every business in a project, with your own groups, stars and notes.', alt: 'A kitchen project with businesses sorted into groups, next to an open chat with one of them.' },
       { file: 'chat-for-yelp-search.webp', w: 1800, h: 1140, name: 'Search', text: 'Find a word in any chat, note or to-do.', alt: 'Search results for “counter”, with one to-do and four messages from different chats.' },
       { file: 'chat-for-yelp-todos.webp', w: 1800, h: 1140, name: 'To-dos', text: 'Reminders as a list, or on a calendar.', alt: 'To-dos on a month calendar, such as a visit on Thursday at 10:00.' },
-      { file: 'chat-for-yelp-agent.webp', w: 1800, h: 1140, name: 'AI agents', text: 'An AI agent can suggest a reply. You decide whether it is sent.', alt: 'A question whether to send a message that an agent wrote, with the buttons Don’t send and Send message.' },
       { file: 'chat-for-yelp-dark.webp', w: 1800, h: 1140, name: 'Dark mode', text: 'It follows your Mac’s dark mode.', alt: 'The project and the open chat in dark mode.' },
     ],
     featuresTitle: 'From ten quotes to one decision',

@@ -42,7 +42,7 @@ ${body}
 </html>
 `;
 
-const status = (a) => (a.download || a.store ? 'Available now' : 'Coming soon');
+const status = (a) => (a.download || a.store ? 'Available now' : a.soon ?? 'Coming soon');
 
 const home = page({
   root: '', path: '', look: 'home', image: apps[0].cover.file,
@@ -64,7 +64,7 @@ const octocat = '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentCo
 function action(a) {
   if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>${a.github ? `<a class="button line" href="${a.github}">${octocat}View on GitHub</a>` : ''}`;
   if (a.store) return `<a class="button" href="${a.store}">Add to Chrome</a>`;
-  if (a.kind === 'Mac app') return '<button class="button" type="button" disabled>Download for Mac</button><span class="soon">Coming soon</span>';
+  if (a.kind === 'Mac app') return `<button class="button" type="button" disabled>Download for Mac</button><span class="soon">${status(a)}</span>`;
   return '<button class="button" type="button" disabled>Add to Chrome</button><span class="soon">Coming soon to the Chrome Web Store</span>';
 }
 
