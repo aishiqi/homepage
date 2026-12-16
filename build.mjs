@@ -113,14 +113,14 @@ const appPage = (a) => page({
   body: `<main>
 <div class="hero">${a.github ? `
   <nav class="wrap bar" aria-label="${esc(a.name)}"><b>${icon(a, '../', 36)}${esc(a.name)}</b><a href="#features">Features</a><a href="${a.download}">Download</a><a href="${a.github}">${octocat}GitHub</a></nav>` : ''}
-  ${a.sample ? '<div class="wrap split">' : ''}<div class="${a.sample ? '' : 'wrap '}lead">${a.github ? '' : `
+  ${a.sample ? '<div class="field"><div class="wrap split">' : ''}<div class="${a.sample ? '' : 'wrap '}lead">${a.github ? '' : `
     <p class="name">${icon(a, '../', 56)}<span><b>${esc(a.name)}</b>${a.kind}</span></p>`}
     <h1>${esc(a.title)}</h1>
     <p>${esc(a.intro)}</p>
     <div class="get">${action(a)}</div>
     <p class="note">${esc(a.note)}</p>
   </div>
-  ${a.sample ? `${sample}</div>` : ''}
+  ${a.sample ? `${sample}</div></div>` : ''}
   <section class="shots wrap" aria-label="Screenshots">
     <div class="pick">${a.shots.map((s, i) => `<button type="button"${i ? '' : ' aria-current="true"'}>${s.name}</button>`).join('')}</div>
     <div class="stage" style="--shape:${a.shots[0].w}/${a.shots[0].h}">
