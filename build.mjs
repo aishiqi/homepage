@@ -130,7 +130,14 @@ const appPage = (a) => page({
       </div>
     </div>
   </section>
-</div>
+</div>${a.speed ? `
+<section class="speed wrap">
+  <h2>${esc(a.speed.title)}</h2>
+  <ol>${a.speed.steps.map(([typed, ms]) => `
+    <li><b>${esc(typed)}</b><span>${ms} ms</span></li>`).join('')}
+  </ol>
+  <p>${esc(a.speed.text)}</p>
+</section>` : ''}
 <section class="band wrap" id="features">
   <h2>${esc(a.featuresTitle)}</h2>
   <div class="features">${a.features.map(([h, t]) => `

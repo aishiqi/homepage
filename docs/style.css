@@ -123,6 +123,12 @@ figcaption { margin-top: 26px; min-height: 3em; text-align: center; text-wrap: b
 .own .pick button:hover { box-shadow: none; background: light-dark(#fff8, #fff2); }
 .own .pick [aria-current], .own .pick [aria-current]:hover { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px #0003; }
 
+.speed { padding-top: clamp(40px, 6vw, 84px); }
+.speed ol { list-style: none; padding: 0; margin: 30px 0 22px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.speed li { display: grid; gap: 6px; padding: 16px 14px; border-radius: 12px; background: var(--field); color: var(--on); }
+.speed b { font-size: clamp(17px, 1.7vw, 21px); } .speed b::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -.16em; background: light-dark(#2563c9, #8bb8ff); }
+.speed span { font-variant-numeric: tabular-nums; }
+.speed p { color: var(--soft); max-width: 44em; }
 .band { padding-block: clamp(40px, 6vw, 84px); }
 .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 44px; margin-top: 34px; }
 .features p { color: var(--soft); margin-top: 8px; }
@@ -137,7 +143,7 @@ footer { background: light-dark(#1c1b22, #0e0f12); color: #fff; padding-block: 2
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; } footer .brand { margin-right: auto; }
 footer a:not(.brand) { text-decoration: none; padding-block: 10px; } footer a:hover { text-decoration: underline; }
 
-@media (max-width: 860px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } dl { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .speed ol { grid-template-columns: minmax(0, 1fr); gap: 6px; } .speed li { grid-template-columns: minmax(0, 1fr) auto; padding-block: 10px; } .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } dl { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
   .features, .faq { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
