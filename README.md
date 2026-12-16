@@ -6,7 +6,7 @@ Everything about the apps is in `apps.mjs`. After a change there or in `build.mj
 
     node build.mjs
 
-It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are edited directly.
+It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are edited directly. Run it after changing the style or script too, so that browsers load the new version.
 
 - **An extension is in the Chrome Web Store:** set its `store` to the store address. The inactive button becomes a link.
 - **A Mac app is ready:** set its `download` to the address of the file.

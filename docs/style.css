@@ -89,7 +89,7 @@ a.button:hover { filter: brightness(1.15); }
 .strip figure { flex: 0 0 100%; scroll-snap-align: center; }
 .strip img { width: 100%; aspect-ratio: var(--shape); object-fit: contain; object-position: top; border-radius: 14px; box-shadow: 0 0 0 1px #0000001f, 0 22px 24px -18px #0006; background: #fff; }
 .strip .window { border-radius: 2.4% / 3.4%; background: none; }
-.strip a { display: block; cursor: zoom-in; border-radius: 14px; }
+.strip button { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 14px; cursor: zoom-in; }
 figcaption { margin-top: 26px; min-height: 3em; text-align: center; text-wrap: balance; font-size: 18px; line-height: 1.5; }
 /* As large as a screenshot, to keep the buttons halfway up its sides. */
 .arrows { position: absolute; inset: 4px 4px auto; aspect-ratio: var(--shape); pointer-events: none; display: flex; align-items: center; justify-content: space-between; }
@@ -97,19 +97,19 @@ figcaption { margin-top: 26px; min-height: 3em; text-align: center; text-wrap: b
 .arrows button:hover { filter: brightness(1.2); } .arrows button:focus-visible { outline-color: var(--ink); }
 .arrows svg { width: 18px; fill: currentColor; }
 
-/* A screenshot opened over the whole screen. The script sizes and moves the picture. */
-.viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: #0b0b0e; color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-.viewer::backdrop { background: #0b0b0e; }
+/* A screenshot in a popup over the dimmed page. The script sizes and moves the picture. */
+.viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: none; color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.viewer::backdrop { background: #0b0b0ed0; }
 .viewer:focus { outline: none; }
-.viewer img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; cursor: zoom-in; -webkit-user-drag: none; -webkit-touch-callout: none; }
-.viewer img.window { border-radius: 2.4% / 3.4%; }
-.viewer img.large { cursor: grab; } .viewer img.held { cursor: grabbing; }
+.viewer img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; border-radius: 10px; background: #fff; box-shadow: 0 20px 60px #0009; cursor: zoom-out; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.viewer img.window { border-radius: 2.4% / 3.4%; background: none; }
 .viewer img.glide { transition: transform .25s ease-out; }
-.viewer button { position: absolute; z-index: 1; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #2c2c33e6; color: #fff; box-shadow: 0 0 0 1px #fff3; }
-.viewer button:hover { background: #45454f; }
-.viewer svg { width: 18px; fill: currentColor; }
-.viewer .close { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); } .viewer .close svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.viewer :is(.back, .next) { bottom: max(16px, env(safe-area-inset-bottom)); } .viewer .back { left: max(12px, env(safe-area-inset-left)); } .viewer .next { right: max(12px, env(safe-area-inset-right)); }
+.viewer button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 24px; background: none; color: #fff; }
+.viewer button:hover { background: #fff3; }
+.viewer svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.viewer :is(.close, .tools) { position: absolute; z-index: 1; background: #2c2c33f0; border-radius: 24px; box-shadow: 0 0 0 1px #fff3; }
+.viewer .close { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); } .viewer .close:hover { background: #45454f; }
+.viewer .tools { bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; translate: -50%; display: flex; }
 
 /* An app page that keeps its own design below the oftensoft bar: a second bar, system lettering, squarer buttons. */
 .own main :is(h1, h2) { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }

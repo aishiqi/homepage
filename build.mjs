@@ -1,8 +1,12 @@
 // Writes the pages in docs/ from apps.mjs:  node build.mjs
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { apps } from './apps.mjs';
 
 process.chdir(import.meta.dirname);
+// Browsers keep the style and script for a while. A new address after each change keeps them in step with the page.
+const stamp = async (file) => createHash('sha256').update(await readFile(`docs/${file}`)).digest('hex').slice(0, 8);
+const version = { css: await stamp('style.css'), js: await stamp('site.js') };
 const SITE = 'https://oftensoft.com/';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -29,7 +33,7 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': data }).replaceAll('<', '\\u003c')}</script>` : '<meta name="robots" content="noindex">'}
 <link rel="icon" href="${root}img/${current ? current.icon : 'oftensoft.svg'}">
 <link rel="apple-touch-icon" href="${root}img/apple-touch-icon.png">
-<link rel="stylesheet" href="${root}style.css">
+<link rel="stylesheet" href="${root}style.css?${version.css}">
 </head>
 <body class="${look}">
 <header class="top"><div class="wrap">
@@ -42,7 +46,7 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
 </div></header>
 ${body}
 <footer><div class="wrap"><a class="brand" href="${root || './'}">OftenSoft</a>${apps.map((a) => `<a href="${root}${a.slug}/">${esc(a.name)}</a>`).join('')}</div></footer>
-<script src="${root}site.js"></script>
+<script src="${root}site.js?${version.js}"></script>
 </body>
 </html>
 `;
@@ -118,7 +122,7 @@ const appPage = (a) => page({
     <div class="pick">${a.shots.map((s, i) => `<button type="button"${i ? '' : ' aria-current="true"'}>${s.name}</button>`).join('')}</div>
     <div class="stage" style="--shape:${a.shots[0].w}/${a.shots[0].h}">
       <div class="strip" tabindex="0">${a.shots.map((s, i) => `
-        <figure><a href="../img/${s.file}"><img${s.window ? ' class="window"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></a><figcaption>${esc(s.text)}</figcaption></figure>`).join('')}
+        <figure><button type="button"><img${s.window ? ' class="window"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></button><figcaption>${esc(s.text)}</figcaption></figure>`).join('')}
       </div>
       <div class="arrows">
         <button type="button" aria-label="Previous screenshot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2v12L3 8z"/></svg></button>
