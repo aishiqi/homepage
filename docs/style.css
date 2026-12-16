@@ -10,11 +10,13 @@
 .blue { --field: light-dark(#2563c9, #1b4a99); --on: #fff; --button: #fff; --onbutton: #163f86; }
 .amber { --field: light-dark(#ffcf6b, #5c4210); --on: light-dark(#2b1f05, #fff3d9); --button: light-dark(#1f5f8b, #ffd88a); --onbutton: light-dark(#fff, #2b1f05); }
 .rose { --field: light-dark(#ffc9c2, #612a25); --on: light-dark(#3a0f0b, #ffebe8); --button: light-dark(#a3261c, #ffb3aa); --onbutton: light-dark(#fff, #3a0f0b); }
+.violet { --field: light-dark(#d6d2ff, #352f70); --on: light-dark(#1b1642, #eeecff); --button: light-dark(#4338b0, #b9b2ff); --onbutton: light-dark(#fff, #1b1642); }
 /* The app pages are calmer than their tiles on the home page. */
 body.green { --field: light-dark(#ebf6ee, #1b2820); }
 body.blue { --field: light-dark(#eaf1fb, #1b2432); --on: light-dark(#15233b, #e8effa); --button: light-dark(#2563c9, #8bb8ff); --onbutton: light-dark(#fff, #0d1a30); }
 body.amber { --field: light-dark(#fbf4e4, #28231a); --on: light-dark(#2b2415, #f8f0df); }
 body.rose { --field: light-dark(#fdf0ee, #2b1f1e); }
+body.violet { --field: light-dark(#f2f1fd, #222031); }
 
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 html { scroll-behavior: smooth; }
