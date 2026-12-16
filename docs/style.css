@@ -9,10 +9,12 @@
 .green { --field: light-dark(#c4e9ce, #17402a); --on: light-dark(#10261a, #e7f3ea); --button: light-dark(#14502e, #8be5aa); --onbutton: light-dark(#fff, #0e1811); }
 .blue { --field: light-dark(#2563c9, #1b4a99); --on: #fff; --button: #fff; --onbutton: #163f86; }
 .amber { --field: light-dark(#ffcf6b, #5c4210); --on: light-dark(#2b1f05, #fff3d9); --button: light-dark(#1f5f8b, #ffd88a); --onbutton: light-dark(#fff, #2b1f05); }
+.rose { --field: light-dark(#ffc9c2, #612a25); --on: light-dark(#3a0f0b, #ffebe8); --button: light-dark(#a3261c, #ffb3aa); --onbutton: light-dark(#fff, #3a0f0b); }
 /* The app pages are calmer than their tiles on the home page. */
 body.green { --field: light-dark(#ebf6ee, #1b2820); }
 body.blue { --field: light-dark(#eaf1fb, #1b2432); --on: light-dark(#15233b, #e8effa); --button: light-dark(#2563c9, #8bb8ff); --onbutton: light-dark(#fff, #0d1a30); }
 body.amber { --field: light-dark(#fbf4e4, #28231a); --on: light-dark(#2b2415, #f8f0df); }
+body.rose { --field: light-dark(#fdf0ee, #2b1f1e); }
 
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 html { scroll-behavior: smooth; }
@@ -44,14 +46,14 @@ button { font: inherit; cursor: pointer; }
 
 /* Home page */
 .home main { padding-block: clamp(28px, 4vw, 56px) clamp(48px, 6vw, 88px); }
-.gallery { list-style: none; padding: 0; margin-top: clamp(24px, 3vw, 44px); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.gallery { list-style: none; padding: 0; margin-top: clamp(24px, 3vw, 44px); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; }
 .tile { display: flex; flex-direction: column; height: 100%; border-radius: 28px; overflow: hidden; background: var(--field); color: var(--on); text-decoration: none; transition: translate .2s; }
 .tile:hover { translate: 0 -6px; } .tile:focus-visible { outline-color: var(--ink); }
 .about { flex: 1; display: flex; flex-direction: column; padding: 28px 28px 24px; }
 .about img { margin-bottom: 18px; }
 .tile strong { font-size: 26px; line-height: 1.15; margin-bottom: 8px; letter-spacing: -.02em; }
 .tile small { font-size: 15px; margin-top: 14px; font-weight: 600; }
-.cover { margin-left: 28px; height: 250px; border-top-left-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #0002, 0 10px 40px #0003; background: #fff; }
+.cover { margin-left: 28px; height: 280px; border-top-left-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #0002, 0 10px 40px #0003; background: #fff; }
 .cover img { width: 190%; max-width: none; height: 100%; object-fit: cover; }
 .lost { margin-top: 28px; }
 

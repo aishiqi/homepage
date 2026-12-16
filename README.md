@@ -8,7 +8,8 @@ Everything about the apps is in `apps.mjs`. After a change there or in `build.mj
 
 It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are edited directly.
 
-- **An extension is in the Chrome Web Store:** set its `store` to the store address. The greyed-out button becomes a link.
+- **An extension is in the Chrome Web Store:** set its `store` to the store address. The inactive button becomes a link.
+- **A Mac app is ready:** set its `download` to the address of the file.
 - **A new app:** add an entry, and put its icon and screenshots in `docs/img`. It then appears in the gallery and the Apps menu.
 
 To look at it locally: `python3 -m http.server -d docs 8123`

@@ -64,6 +64,7 @@ const octocat = '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentCo
 function action(a) {
   if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>${a.github ? `<a class="button line" href="${a.github}">${octocat}View on GitHub</a>` : ''}`;
   if (a.store) return `<a class="button" href="${a.store}">Add to Chrome</a>`;
+  if (a.kind === 'Mac app') return '<button class="button" type="button" disabled>Download for Mac</button><span class="soon">Coming soon</span>';
   return '<button class="button" type="button" disabled>Add to Chrome</button><span class="soon">Coming soon to the Chrome Web Store</span>';
 }
 
@@ -77,7 +78,7 @@ const sample = `<section class="sample wrap" id="sample" aria-label="Voice sampl
 
 const appPage = (a) => page({
   root: '../', path: `${a.slug}/`, look: a.github ? `${a.look} own` : a.look, current: a, image: a.cover.file,
-  title: `${a.name} for ${a.download ? 'Mac' : 'Chrome'}`, description: a.tagline,
+  title: a.name.includes(' for ') ? `${a.name}, a ${a.kind}` : `${a.name} for ${a.kind === 'Mac app' ? 'Mac' : 'Chrome'}`, description: a.tagline,
   body: `<main>
 <div class="hero">${a.github ? `
   <nav class="wrap bar" aria-label="${esc(a.name)}"><b>${icon(a, '../', 36)}${esc(a.name)}</b><a href="#features">Features</a><a href="${a.download}">Download</a><a href="${a.github}">${octocat}GitHub</a></nav>` : ''}

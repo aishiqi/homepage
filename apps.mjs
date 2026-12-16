@@ -1,7 +1,7 @@
 // Every app on the site. The gallery, the Apps menu and the app pages are all made from this list.
 //
 // Publishing an extension: set its `store` to the Chrome Web Store address and run `node build.mjs`.
-// The greyed-out "Add to Chrome" button then becomes a real link everywhere.
+// The inactive "Add to Chrome" button then becomes a real link everywhere. A Mac app works the same way with `download`.
 
 export const apps = [
   {
@@ -16,7 +16,7 @@ export const apps = [
     intro: 'MacTreeSize scans a folder or a whole drive, sorts everything by size, and helps you clean it up safely.',
     download: 'https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip',
     note: 'Free. For Apple silicon and Intel Macs with macOS 13 or later.',
-    cover: { file: 'mactreesize-tree.webp', at: '0 12%' },
+    cover: { file: 'mactreesize-tree.webp', at: '0 5%' },
     shots: [
       { file: 'mactreesize-tree.webp', w: 1800, h: 1261, window: true, name: 'Tree', text: 'Folders sorted by size, with a map of what fills them.', alt: 'A folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.' },
       { file: 'mactreesize-largest-files.webp', w: 1800, h: 1259, window: true, name: 'Largest files', text: 'The biggest files in one list, wherever they are.', alt: 'The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes.' },
@@ -59,7 +59,7 @@ export const apps = [
     store: null,
     note: 'Free, with no account and no character limit.',
     sample: true,
-    cover: { file: 'tts-reading.webp', at: '22% 26%' },
+    cover: { file: 'tts-reading.webp', at: '22% 19%' },
     shots: [
       { file: 'tts-reading.webp', w: 1280, h: 800, name: 'Reading', text: 'The sentence and the word being spoken light up as you listen.', alt: 'An article being read aloud, with the current sentence and word highlighted and a small player at the lower right.' },
       { file: 'tts-speed.webp', w: 1280, h: 800, name: 'Speed', text: 'Change the speed from the player, up to 5×.', alt: 'The player with its speed panel open, set to 2 times.' },
@@ -101,7 +101,7 @@ export const apps = [
     intro: 'Hover over an English word to see what it means in Chinese. Save it, and it is highlighted on every page you open from then on.',
     store: null,
     note: 'Needs a free account, which keeps your words in sync between browsers.',
-    cover: { file: 'vocab-hover.webp', at: '20% 36%' },
+    cover: { file: 'vocab-hover.webp', at: '20% 27%' },
     shots: [
       { file: 'vocab-hover.webp', w: 1600, h: 1000, name: 'On a page', text: 'Saved words are highlighted, and a card explains the one you point at.', alt: 'An article with saved words highlighted in several colors, and a card explaining the word “drought”.' },
       { file: 'vocab-words.webp', w: 1600, h: 1000, name: 'Your words', text: 'All your saved words, with their meanings and labels.', alt: 'The word list beside the entry for “resilient”, with its meaning and labels.' },
@@ -124,6 +124,45 @@ export const apps = [
         ['Your words', 'They are stored in your browser and synced to your account.'],
         ['Offline', 'Your list keeps working and syncs later. New look-ups need a connection.'],
         ['Off switch', 'Disable it on single websites, or everywhere at once.'],
+      ],
+    },
+    links: [],
+  },
+  {
+    slug: 'chat-for-yelp',
+    name: 'Chat for Yelp',
+    kind: 'Mac app',
+    icon: 'chat-for-yelp.svg',
+    look: 'rose',
+    tagline: 'All the chats from your Yelp projects in one window, with notes and reminders.',
+    title: 'Your Yelp projects, in one window',
+    intro: 'When you ask several businesses for a quote, the replies pile up. Chat for Yelp keeps them side by side, so you can compare, answer and remember what comes next.',
+    download: null,
+    note: 'An independent app, not made by or connected with Yelp.',
+    cover: { file: 'chat-for-yelp-chats.webp', at: '0 0' },
+    shots: [
+      { file: 'chat-for-yelp-chats.webp', w: 1800, h: 1140, name: 'Chats', text: 'Every business in a project, with your own groups, stars and notes.', alt: 'A kitchen project with businesses sorted into groups, next to an open chat with one of them.' },
+      { file: 'chat-for-yelp-search.webp', w: 1800, h: 1140, name: 'Search', text: 'Find a word in any chat, note or to-do.', alt: 'Search results for “counter”, with one to-do and four messages from different chats.' },
+      { file: 'chat-for-yelp-todos.webp', w: 1800, h: 1140, name: 'To-dos', text: 'Reminders as a list, or on a calendar.', alt: 'To-dos on a month calendar, such as a visit on Thursday at 10:00.' },
+      { file: 'chat-for-yelp-agent.webp', w: 1800, h: 1140, name: 'AI agents', text: 'An AI agent can suggest a reply. You decide whether it is sent.', alt: 'A question whether to send a message that an agent wrote, with the buttons Don’t send and Send message.' },
+      { file: 'chat-for-yelp-dark.webp', w: 1800, h: 1140, name: 'Dark mode', text: 'It follows your Mac’s dark mode.', alt: 'The project and the open chat in dark mode.' },
+    ],
+    featuresTitle: 'From ten quotes to one decision',
+    features: [
+      ['Sort the businesses', 'Group chats, star your favorites and add colored notes. Order them by last message, name, rating or reviews, or drag them into your own order.'],
+      ['Never miss a reply', 'The app checks for new messages while it is open, notifies you, and counts unread ones on its Dock icon.'],
+      ['Turn messages into to-dos', 'Right-click a message to set a reminder. The to-do links back to the message it came from.'],
+      ['Search everything', 'One search covers projects, businesses, people, notes, to-dos and messages.'],
+      ['Read without a connection', 'Chats are saved on your Mac, so they open at once, even offline.'],
+      ['Works with AI agents', 'Let an agent such as Claude Code read your projects and write replies. It is off until you turn it on.'],
+    ],
+    facts: {
+      title: 'Good to know',
+      rows: [
+        ['Signing in', 'You sign in on Yelp’s own page. The app never sees your password.'],
+        ['Your data', 'Messages, notes and to-dos are saved on your Mac. Signing out deletes them.'],
+        ['Agents', 'By default, each message an agent wants to send needs your approval.'],
+        ['Changes at Yelp', 'The app relies on Yelp’s website, so a change there can interrupt it until it is updated.'],
       ],
     },
     links: [],
