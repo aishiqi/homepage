@@ -10,6 +10,7 @@ export const apps = [
     kind: 'Mac app',
     icon: 'mactreesize.png',
     look: 'green',
+    github: 'https://github.com/aishiqi/MacTreeSize', // gives the page its own bar under the oftensoft one, and a GitHub button
     tagline: 'See what takes up space on your Mac, and clean it up safely.',
     title: 'See what takes up space on your Mac',
     intro: 'MacTreeSize scans a folder or a whole drive, sorts everything by size, and helps you clean it up safely.',
@@ -17,8 +18,8 @@ export const apps = [
     note: 'Free. For Apple silicon and Intel Macs with macOS 13 or later.',
     cover: { file: 'mactreesize-tree.webp', at: '0 12%' },
     shots: [
-      { file: 'mactreesize-tree.webp', w: 1800, h: 1261, window: true, name: 'Tree', alt: 'A folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.' },
-      { file: 'mactreesize-largest-files.webp', w: 1800, h: 1259, window: true, name: 'Largest files', alt: 'The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes.' },
+      { file: 'mactreesize-tree.webp', w: 1800, h: 1261, window: true, name: 'Tree', text: 'Folders sorted by size, with a map of what fills them.', alt: 'A folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.' },
+      { file: 'mactreesize-largest-files.webp', w: 1800, h: 1259, window: true, name: 'Largest files', text: 'The biggest files in one list, wherever they are.', alt: 'The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes.' },
     ],
     featuresTitle: 'From a full drive to the folder to blame',
     features: [
@@ -35,13 +36,14 @@ export const apps = [
         ['⌘O', 'Open a folder'],
         ['⌘F', 'Filter by name'],
         ['Space', 'Quick Look'],
+        ['→', 'Open a folder, then step into it'],
         ['⌘R', 'Refresh what changed'],
         ['⌃⌘R', 'Rescan the selected folder'],
         ['⌘⌫', 'Move to Trash'],
+        ['⌥⌘⌫', 'Delete immediately'],
       ],
     },
     links: [
-      ['Source on GitHub', 'https://github.com/aishiqi/MacTreeSize'],
       ['Report a problem', 'https://github.com/aishiqi/MacTreeSize/issues'],
     ],
   },
@@ -59,11 +61,11 @@ export const apps = [
     sample: true,
     cover: { file: 'tts-reading.webp', at: '22% 26%' },
     shots: [
-      { file: 'tts-reading.webp', w: 1280, h: 800, name: 'Reading', alt: 'An article being read aloud, with the current sentence and word highlighted and a small player at the lower right.' },
-      { file: 'tts-speed.webp', w: 1280, h: 800, name: 'Speed', alt: 'The player with its speed panel open, set to 2 times.' },
-      { file: 'tts-selection.webp', w: 1280, h: 800, name: 'Selected text', alt: 'Selected text with a small play button beside it.' },
-      { file: 'tts-voices.webp', w: 1280, h: 800, name: 'Voices', alt: 'The settings page, showing voice, blend, pronunciation, speed and the voice models.' },
-      { file: 'tts-dark.webp', w: 1280, h: 800, name: 'Dark mode', alt: 'The reading settings in dark mode, with highlight colors and scrolling options.' },
+      { file: 'tts-reading.webp', w: 1280, h: 800, name: 'Reading', text: 'The sentence and the word being spoken light up as you listen.', alt: 'An article being read aloud, with the current sentence and word highlighted and a small player at the lower right.' },
+      { file: 'tts-speed.webp', w: 1280, h: 800, name: 'Speed', text: 'Change the speed from the player, up to 5×.', alt: 'The player with its speed panel open, set to 2 times.' },
+      { file: 'tts-selection.webp', w: 1280, h: 800, name: 'Selected text', text: 'Select some text to hear just that part.', alt: 'Selected text with a small play button beside it.' },
+      { file: 'tts-voices.webp', w: 1280, h: 800, name: 'Voices', text: 'Choose a voice, blend two, and set the pace.', alt: 'The settings page, showing voice, blend, pronunciation, speed and the voice models.' },
+      { file: 'tts-dark.webp', w: 1280, h: 800, name: 'Dark mode', text: 'Settings follow your computer’s dark mode.', alt: 'The reading settings in dark mode, with highlight colors and scrolling options.' },
     ],
     featuresTitle: 'Follow along, or look away',
     features: [
@@ -101,10 +103,10 @@ export const apps = [
     note: 'Needs a free account, which keeps your words in sync between browsers.',
     cover: { file: 'vocab-hover.webp', at: '20% 36%' },
     shots: [
-      { file: 'vocab-hover.webp', w: 1600, h: 1000, name: 'On a page', alt: 'An article with saved words highlighted in several colors, and a card explaining the word “drought”.' },
-      { file: 'vocab-words.webp', w: 1600, h: 1000, name: 'Your words', alt: 'The word list beside the entry for “resilient”, with its meaning and labels.' },
-      { file: 'vocab-video.webp', w: 1600, h: 713, name: 'In videos', alt: 'A video with a highlighted word and its translation in the captions, and a list of caption sentences beside it.' },
-      { file: 'vocab-settings.webp', w: 1600, h: 1000, name: 'Settings', alt: 'The settings page, with a highlight style for each label.' },
+      { file: 'vocab-hover.webp', w: 1600, h: 1000, name: 'On a page', text: 'Saved words are highlighted, and a card explains the one you point at.', alt: 'An article with saved words highlighted in several colors, and a card explaining the word “drought”.' },
+      { file: 'vocab-words.webp', w: 1600, h: 1000, name: 'Your words', text: 'All your saved words, with their meanings and labels.', alt: 'The word list beside the entry for “resilient”, with its meaning and labels.' },
+      { file: 'vocab-video.webp', w: 1600, h: 713, name: 'In videos', text: 'Your words translated in the captions, with a list of the sentences that use them.', alt: 'A video with a highlighted word and its translation in the captions, and a list of caption sentences beside it.' },
+      { file: 'vocab-settings.webp', w: 1600, h: 1000, name: 'Settings', text: 'Choose which labels are highlighted, and how.', alt: 'The settings page, with a highlight style for each label.' },
     ],
     featuresTitle: 'Read first, study along the way',
     features: [

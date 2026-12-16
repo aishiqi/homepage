@@ -2,15 +2,20 @@
   color-scheme: light dark;
   --bg: light-dark(#fff, #16171b); --ink: light-dark(#1c1b22, #f1f0f4); --soft: light-dark(#55535f, #b3b1bc);
   --line: light-dark(#e2e0e6, #35363d); --panel: light-dark(#fff, #23242a);
-  --field: light-dark(#ffd9cf, #4a2a24); --on: var(--ink); --button: light-dark(#1c1b22, #fff); --onbutton: light-dark(#fff, #1c1b22);
+  --field: var(--bg); --on: var(--ink); --button: light-dark(#1c1b22, #fff); --onbutton: light-dark(#fff, #1c1b22);
   --round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
 }
 /* Each app's colors: the field behind its tile and its page's first screen. */
-.green { --field: light-dark(#bfe8ca, #17402a); --on: light-dark(#10261a, #e7f3ea); --button: light-dark(#14502e, #8be5aa); --onbutton: light-dark(#fff, #0e1811); }
+.green { --field: light-dark(#c4e9ce, #17402a); --on: light-dark(#10261a, #e7f3ea); --button: light-dark(#14502e, #8be5aa); --onbutton: light-dark(#fff, #0e1811); }
 .blue { --field: light-dark(#2563c9, #1b4a99); --on: #fff; --button: #fff; --onbutton: #163f86; }
 .amber { --field: light-dark(#ffcf6b, #5c4210); --on: light-dark(#2b1f05, #fff3d9); --button: light-dark(#1f5f8b, #ffd88a); --onbutton: light-dark(#fff, #2b1f05); }
+/* The app pages are calmer than their tiles on the home page. */
+body.green { --field: light-dark(#ebf6ee, #1b2820); }
+body.blue { --field: light-dark(#eaf1fb, #1b2432); --on: light-dark(#15233b, #e8effa); --button: light-dark(#2563c9, #8bb8ff); --onbutton: light-dark(#fff, #0d1a30); }
+body.amber { --field: light-dark(#fbf4e4, #28231a); --on: light-dark(#2b2415, #f8f0df); }
 
 * { box-sizing: border-box; min-width: 0; margin: 0; }
+html { scroll-behavior: smooth; }
 body { background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
 .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: max(4vw, 16px); }
 h1, h2, h3 { line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
@@ -21,9 +26,10 @@ a { color: inherit; text-underline-offset: 3px; }
 button { font: inherit; cursor: pointer; }
 :is(a, button, summary, .strip):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 
-.top { position: relative; z-index: 5; background: var(--field); color: var(--on); padding-block: 14px; }
+.top { position: relative; z-index: 5; background: var(--field); color: var(--on); padding-block: clamp(18px, 2.4vw, 30px) 14px; }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; letter-spacing: -.02em; text-decoration: none; min-height: 44px; }
+.top .brand { gap: 16px; font-size: clamp(30px, 4vw, 42px); } .top .brand img { width: clamp(52px, 6vw, 72px); }
 .menu { position: relative; }
 .menu summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--button); color: var(--onbutton); font-weight: 600; cursor: pointer; list-style: none; }
 .menu summary::-webkit-details-marker { display: none; }
@@ -37,7 +43,6 @@ button { font: inherit; cursor: pointer; }
 .menu nav img { flex: none; }
 
 /* Home page */
-body.home { background: var(--field); }
 .home main { padding-block: clamp(28px, 4vw, 56px) clamp(48px, 6vw, 88px); }
 .gallery { list-style: none; padding: 0; margin-top: clamp(24px, 3vw, 44px); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
 .tile { display: flex; flex-direction: column; height: 100%; border-radius: 28px; overflow: hidden; background: var(--field); color: var(--on); text-decoration: none; transition: translate .2s; }
@@ -51,37 +56,57 @@ body.home { background: var(--field); }
 .lost { margin-top: 28px; }
 
 /* App pages */
-.hero { background: linear-gradient(var(--field) calc(100% - min(18vw, 230px)), transparent 0); }
+/* The colored field ends behind the screenshots, always above their descriptions. */
+.hero { background: linear-gradient(var(--field) calc(100% - 120px - min(12vw, 150px)), transparent 0); }
 .lead { color: var(--on); padding-block: clamp(24px, 4vw, 52px) clamp(28px, 4vw, 44px); display: grid; gap: 20px; justify-items: center; text-align: center; }
 .lead > p:not([class]) { font-size: 19px; max-width: 36em; text-wrap: pretty; }
 .name { display: flex; align-items: center; gap: 14px; text-align: left; line-height: 1.35; } .name b { display: block; font-size: 19px; }
-:is(.tile.blue .about, .blue .name) img { border-radius: 14px; box-shadow: 0 0 0 1.5px #fff6; }
+.tile.blue .about img { border-radius: 14px; box-shadow: 0 0 0 1.5px #fff6; }
 .get { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; margin-top: 4px; }
 .button { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border: 0; border-radius: 26px; background: var(--button); color: var(--onbutton); font-weight: 650; font-size: 18px; text-decoration: none; }
 a.button:hover { filter: brightness(1.15); }
-.blue a.button:hover { filter: brightness(.93); }
-.button:disabled { background: none; color: var(--on); box-shadow: inset 0 0 0 2px; cursor: not-allowed; }
+.button:disabled { cursor: not-allowed; }
 .soon { font-weight: 600; } .note { font-size: 16px; }
 
-.sample { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 22px; max-width: 900px; margin-bottom: clamp(28px, 4vw, 44px); color: #fff; }
-.sample button { width: 60px; height: 60px; border: 0; border-radius: 50%; background: #fff; display: grid; place-items: center; }
-.sample svg { width: 28px; fill: #2563c9; } .sample .pause, .playing .play { display: none; } .playing .pause { display: block; }
+.sample { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 22px; max-width: 900px; margin-bottom: clamp(28px, 4vw, 44px); color: var(--on); }
+.sample button { width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--button); display: grid; place-items: center; }
+.sample svg { width: 28px; fill: var(--onbutton); } .sample .pause, .playing .play { display: none; } .playing .pause { display: block; }
 .sample p { font: clamp(18px, 2vw, 22px)/1.5 Georgia, "Times New Roman", serif; }
 .sample small { font-size: 14px; }
-.s.on { background: #ffffff2e; } .w.on { background: #fff; color: #163f86; }
+.s.on { background: light-dark(#cfe1fb, #2c3f5c); } .w.on { background: var(--button); color: var(--onbutton); }
 
 .pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 16px; }
 .pick button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: none; color: var(--on); font-weight: 600; font-size: 16px; }
 .pick button:hover { box-shadow: inset 0 0 0 2px; } .pick [aria-current] { background: var(--button); color: var(--onbutton); }
-.strip { display: flex; align-items: flex-start; gap: 32px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 4px 48px; scroll-padding: 4px; margin: 0 auto; max-width: 1120px; }
+.stage { position: relative; max-width: 1120px; margin: 0 auto; }
+.strip { display: flex; align-items: flex-start; gap: 32px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 4px 12px; scroll-padding: 4px; }
 .strip::-webkit-scrollbar { display: none; }
-.strip img { flex: 0 0 100%; scroll-snap-align: center; border-radius: 14px; box-shadow: 0 0 0 1px #0000001f, 0 22px 24px -18px #0006; background: #fff; }
+.strip figure { flex: 0 0 100%; scroll-snap-align: center; }
+.strip img { width: 100%; aspect-ratio: var(--shape); object-fit: contain; object-position: top; border-radius: 14px; box-shadow: 0 0 0 1px #0000001f, 0 22px 24px -18px #0006; background: #fff; }
 .strip .window { border-radius: 2.4% / 3.4%; background: none; }
+figcaption { margin-top: 26px; min-height: 3em; text-align: center; text-wrap: balance; font-size: 18px; line-height: 1.5; }
+/* As large as a screenshot, to keep the buttons halfway up its sides. */
+.arrows { position: absolute; inset: 4px 4px auto; aspect-ratio: var(--shape); pointer-events: none; display: flex; align-items: center; justify-content: space-between; }
+.arrows button { flex: none; width: 48px; height: 48px; margin-inline: -24px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--button); color: var(--onbutton); box-shadow: 0 2px 10px #0006; pointer-events: auto; }
+.arrows button:hover { filter: brightness(1.2); } .arrows button:focus-visible { outline-color: var(--ink); }
+.arrows svg { width: 18px; fill: currentColor; }
+
+/* An app page that keeps its own design below the oftensoft bar: a second bar, system lettering, squarer buttons. */
+.own main :is(h1, h2) { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.bar { display: flex; align-items: center; gap: 24px; padding-top: 6px; color: var(--on); font-size: 16px; }
+.bar b { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.bar a { display: flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; } .bar a:hover { text-decoration: underline; }
+.own .button { gap: 8px; min-height: 50px; padding: 0 22px; border-radius: 10px; font-size: 17px; font-weight: 600; }
+.own .line { background: none; color: var(--on); box-shadow: inset 0 0 0 1.5px; }
+.own .get { gap: 12px; }
+.own .pick button { border-radius: 10px; }
+.own .pick button:hover { box-shadow: none; background: light-dark(#fff8, #fff2); }
+.own .pick [aria-current], .own .pick [aria-current]:hover { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px #0003; }
 
 .band { padding-block: clamp(40px, 6vw, 84px); }
 .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 44px; margin-top: 34px; }
 .features p { color: var(--soft); margin-top: 8px; }
-.facts { background: light-dark(color-mix(in srgb, var(--field) 22%, #fff), color-mix(in srgb, var(--field) 35%, #16171b)); }
+.facts { background: light-dark(color-mix(in srgb, var(--field) 70%, #fff), color-mix(in srgb, var(--field) 60%, #16171b)); }
 dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; margin-top: 22px; }
 dl div { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 16px; padding-block: 14px; border-bottom: 1px solid light-dark(#0002, #fff3); }
 dt { font-weight: 650; } dd { color: light-dark(#403e49, #cfcdd6); }
@@ -97,6 +122,9 @@ footer a:not(.brand) { text-decoration: none; padding-block: 10px; } footer a:ho
   dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
   .sample { grid-template-columns: auto minmax(0, 1fr); } .sample small { grid-column: 2; }
   .pick button { padding: 0 13px; }
+  .bar { gap: 18px; } .bar a:first-of-type { display: none; }
+  .arrows button { width: 44px; height: 44px; margin-inline: -14px; }
+  figcaption { font-size: 16px; margin-top: 22px; }
   footer .brand { flex-basis: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tile { transition: none; } }

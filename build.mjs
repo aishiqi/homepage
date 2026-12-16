@@ -18,7 +18,7 @@ const page = ({ root, path, title, description, image, look, body, current, inde
 <meta name="description" content="${esc(description)}">
 ${index ? `<link rel="canonical" href="${SITE}${path}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="oftensoft">
+<meta property="og:site_name" content="OftenSoft">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${SITE}${path}">
@@ -28,7 +28,7 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
 </head>
 <body class="${look}">
 <header class="top"><div class="wrap">
-  <a class="brand" href="${root || './'}"><img src="${root}img/oftensoft.svg" width="32" height="32" alt="">oftensoft</a>
+  <a class="brand" href="${root || './'}"><img src="${root}img/oftensoft.svg" width="32" height="32" alt="">OftenSoft</a>
   <details class="menu"><summary>Apps</summary>
     <nav aria-label="Apps">${apps.map((a) => `
       <a href="${root}${a.slug}/"${a === current ? ' aria-current="page"' : ''}>${icon(a, root, 40)}<span><b>${esc(a.name)}</b>${a.kind}</span></a>`).join('')}
@@ -36,7 +36,7 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
   </details>
 </div></header>
 ${body}
-<footer><div class="wrap"><a class="brand" href="${root || './'}">oftensoft</a>${apps.map((a) => `<a href="${root}${a.slug}/">${esc(a.name)}</a>`).join('')}</div></footer>
+<footer><div class="wrap"><a class="brand" href="${root || './'}">OftenSoft</a>${apps.map((a) => `<a href="${root}${a.slug}/">${esc(a.name)}</a>`).join('')}</div></footer>
 <script src="${root}site.js"></script>
 </body>
 </html>
@@ -46,7 +46,7 @@ const status = (a) => (a.download || a.store ? 'Available now' : 'Coming soon');
 
 const home = page({
   root: '', path: '', look: 'home', image: apps[0].cover.file,
-  title: 'oftensoft: apps for Mac and Chrome',
+  title: 'OftenSoft: apps for Mac and Chrome',
   description: `Free apps and extensions: ${apps.map((a) => a.name).join(', ')}.`,
   body: `<main class="wrap">
   <h1>Free apps for Mac and Chrome</h1>
@@ -59,8 +59,10 @@ const home = page({
 </main>`,
 });
 
+const octocat = '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+
 function action(a) {
-  if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>`;
+  if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>${a.github ? `<a class="button line" href="${a.github}">${octocat}View on GitHub</a>` : ''}`;
   if (a.store) return `<a class="button" href="${a.store}">Add to Chrome</a>`;
   return '<button class="button" type="button" disabled>Add to Chrome</button><span class="soon">Coming soon to the Chrome Web Store</span>';
 }
@@ -74,12 +76,13 @@ const sample = `<section class="sample wrap" id="sample" aria-label="Voice sampl
 </section>`;
 
 const appPage = (a) => page({
-  root: '../', path: `${a.slug}/`, look: a.look, current: a, image: a.cover.file,
+  root: '../', path: `${a.slug}/`, look: a.github ? `${a.look} own` : a.look, current: a, image: a.cover.file,
   title: `${a.name} for ${a.download ? 'Mac' : 'Chrome'}`, description: a.tagline,
   body: `<main>
-<div class="hero">
-  <div class="wrap lead">
-    <p class="name">${icon(a, '../', 56)}<span><b>${esc(a.name)}</b>${a.kind}</span></p>
+<div class="hero">${a.github ? `
+  <nav class="wrap bar" aria-label="${esc(a.name)}"><b>${icon(a, '../', 36)}${esc(a.name)}</b><a href="#features">Features</a><a href="${a.download}">Download</a><a href="${a.github}">${octocat}GitHub</a></nav>` : ''}
+  <div class="wrap lead">${a.github ? '' : `
+    <p class="name">${icon(a, '../', 56)}<span><b>${esc(a.name)}</b>${a.kind}</span></p>`}
     <h1>${esc(a.title)}</h1>
     <p>${esc(a.intro)}</p>
     <div class="get">${action(a)}</div>
@@ -88,12 +91,18 @@ const appPage = (a) => page({
   ${a.sample ? sample : ''}
   <section class="shots wrap" aria-label="Screenshots">
     <div class="pick">${a.shots.map((s, i) => `<button type="button"${i ? '' : ' aria-current="true"'}>${s.name}</button>`).join('')}</div>
-    <div class="strip" tabindex="0">${a.shots.map((s, i) => `
-      <img${s.window ? ' class="window"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ''}>`).join('')}
+    <div class="stage" style="--shape:${a.shots[0].w}/${a.shots[0].h}">
+      <div class="strip" tabindex="0">${a.shots.map((s, i) => `
+        <figure><img${s.window ? ' class="window"' : ''} src="../img/${s.file}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ''}><figcaption>${esc(s.text)}</figcaption></figure>`).join('')}
+      </div>
+      <div class="arrows">
+        <button type="button" aria-label="Previous screenshot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2v12L3 8z"/></svg></button>
+        <button type="button" aria-label="Next screenshot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12l8-6z"/></svg></button>
+      </div>
     </div>
   </section>
 </div>
-<section class="band wrap">
+<section class="band wrap" id="features">
   <h2>${esc(a.featuresTitle)}</h2>
   <div class="features">${a.features.map(([h, t]) => `
     <div><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}
