@@ -179,7 +179,7 @@ export const apps = [
     tagline: 'Reads any web page aloud with natural AI voices that run on your own computer.',
     title: 'Listen to web pages with free AI voices',
     intro: 'Press play and it finds the main text of a page, skips the menus and sidebars, and reads it aloud. The voice runs on your own computer, so what you read stays with you.',
-    store: null,
+    store: 'https://chromewebstore.google.com/detail/free-ai-text-to-speech/badeamekocjllhocflflkfkfikkajpon',
     note: 'Free, with no account and no character limit.',
     sample: true,
     cover: { file: 'tts-reading.webp', at: '22% 19%', alt: 'An article read aloud in Chrome, with the spoken sentence highlighted' },
