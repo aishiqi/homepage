@@ -12,4 +12,6 @@ It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are e
 - **A Mac app is ready:** set its `download` to the address of the file.
 - **A new app:** add an entry, and put its icon and screenshots in `docs/img`. It then appears in the gallery and the Apps menu.
 
+`docs/vocabulary-highlighter/presets/` holds the word lists that the Vocabulary apps offer under *Load preset*. The apps read them from there, so keep the address. To offer another list, add its CSV file and name it in `index.json`.
+
 To look at it locally: `python3 -m http.server -d docs 8123`

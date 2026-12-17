@@ -1,0 +1,12 @@
+[
+  { "name": "小学", "file": "xiaoxue.csv", "words": 1305 },
+  { "name": "初中", "file": "chuzhong.csv", "words": 5103 },
+  { "name": "高中", "file": "gaozhong.csv", "words": 11973 },
+  { "name": "四级", "file": "cet4.csv", "words": 12835 },
+  { "name": "六级", "file": "cet6.csv", "words": 14516 },
+  { "name": "考研", "file": "kaoyan.csv", "words": 19908 },
+  { "name": "专八", "file": "tem8.csv", "words": 8733 },
+  { "name": "雅思", "file": "ielts.csv", "words": 19497 },
+  { "name": "托福", "file": "toefl.csv", "words": 18266 },
+  { "name": "GRE", "file": "gre.csv", "words": 12824 }
+]
