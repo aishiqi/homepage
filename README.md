@@ -14,4 +14,6 @@ It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are e
 
 `docs/vocabulary-highlighter/presets/` holds the word lists that the Vocabulary apps offer under *Load preset*. The apps read them from there, so keep the address. To offer another list, add its CSV file and name it in `index.json`.
 
+- **Support pages and privacy policies** are in `texts.mjs`.
+
 To look at it locally: `python3 -m http.server -d docs 8123`

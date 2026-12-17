@@ -233,7 +233,7 @@ export const apps = [
     title: 'Meet your new words again, everywhere you read',
     intro: 'Hover over an English word to see what it means in Chinese. Save it, and it is highlighted on every page you open from then on.',
     store: null,
-    note: 'Needs a free account, which keeps your words in sync between browsers.',
+    note: 'Free, with no account. Sync through your own Google Drive if you like.',
     cover: { file: 'vocab-hover.webp', at: '20% 27%', alt: 'An article with saved English words highlighted and a card explaining one of them' },
     shots: [
       { file: 'vocab-hover.webp', w: 1600, h: 1000, name: 'On a page', text: 'Saved words are highlighted, and a card explains the one you point at.', alt: 'An article with saved words highlighted in several colors, and a card explaining the word “drought”.' },
@@ -254,7 +254,7 @@ export const apps = [
       title: 'Good to know',
       rows: [
         ['Look-ups', 'The words you look up are sent to Youdao, an online dictionary.'],
-        ['Your words', 'They are stored in your browser and synced to your account.'],
+        ['Your words', 'They stay in your browser. Connect Google Drive to sync them between browsers.'],
         ['Offline', 'Your list keeps working and syncs later. New look-ups need a connection.'],
         ['Off switch', 'Disable it on single websites, or everywhere at once.'],
       ],
@@ -265,9 +265,12 @@ export const apps = [
       ['Does it work on YouTube?', 'Yes, on videos with English captions. Your words are colored and translated in the captions, and a list beside the video jumps to each sentence that uses one.'],
       ['Can I import a word list?', 'Yes, from a CSV file. Only a column with the words is needed. You see a preview before anything changes.'],
       ['Does it find other forms of a word?', 'Yes. If you save “run”, it also highlights “ran” and “running”. Phrases work too.'],
-      ['Will I lose my words if I change computers?', 'No. Sign in to the same account and your words, labels and notes are there.'],
+      ['Will I lose my words if I change computers?', 'Not if you connect Google Drive, or keep a backup file. Connect the same Google account on the new computer and your words, labels and notes are there.'],
     ],
-    links: [],
+    links: [
+      ['Support', 'support/'],
+      ['Privacy policy', 'privacy/'],
+    ],
   },
   {
     slug: 'chat-for-yelp',

@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { apps } from './apps.mjs';
+import { privacy, support } from './texts.mjs';
 
 process.chdir(import.meta.dirname);
 // Browsers keep the style and script for a while. A new address after each change keeps them in step with the page.
@@ -26,7 +27,7 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${SITE}${path}">
-<meta property="og:image" content="${SITE}img/share-${path.slice(0, -1) || 'home'}.jpg">
+<meta property="og:image" content="${SITE}img/share-${path.split('/')[0] || 'home'}.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -163,6 +164,18 @@ const appPage = (a) => page({
 </main>`,
 });
 
+/** A page with only text. `parts` are [heading, ...paragraphs]. */
+const textPage = (a, path, title, description, lead, parts) => page({
+  root: '../../', path: `${a.slug}/${path}/`, look: a.look, current: a, title: `${title}: ${a.name}`, description,
+  body: `<main class="wrap policy">
+  <h1>${title}</h1>
+  <p>${lead}</p>${parts.map(([h, ...texts]) => `
+  <h2>${esc(h)}</h2>${texts.map((t) => `
+  <p>${t}</p>`).join('')}`).join('')}
+  <p class="links"><a href="../">About ${esc(a.name)}</a>${path === 'support' ? '<a href="../privacy/">Privacy policy</a>' : '<a href="../support/">Support</a>'}</p>
+</main>`,
+});
+
 // GitHub Pages shows this for any missing address, at any depth, so its links start at the domain.
 const missing = page({
   root: '/', look: 'home', index: false, title: 'Page not found', description: 'This page does not exist.',
@@ -185,6 +198,9 @@ await publish('', home);
 await writeFile('docs/404.html', missing);
 for (const a of apps) {
   await publish(`${a.slug}/`, appPage(a));
+  const [policy, help] = [privacy[a.slug], support[a.slug]];
+  if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, a ${a.kind}. Last updated ${policy.date}.`, policy.parts));
+  if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, a ${a.kind}.`, help));
   for (const f of [a.icon, a.cover.file, `share-${a.slug}.jpg`, ...a.shots.map((s) => s.file)]) await readFile(`docs/img/${f}`).catch(() => console.warn(`Missing picture: docs/img/${f}`));
 }
 await writeFile('docs/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${listed.join('')}</urlset>\n`);

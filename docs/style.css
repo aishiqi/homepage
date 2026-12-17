@@ -170,3 +170,4 @@ footer a:not(.brand) { text-decoration: none; padding-block: 10px; } footer a:ho
   footer .brand { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tile, .viewer img.glide { transition: none; } }
+.policy { padding-block: clamp(28px, 4vw, 56px) clamp(48px, 6vw, 88px); } .policy h2 { font-size: 22px; margin-top: 32px; } .policy p { max-width: 44em; margin-top: 10px; line-height: 1.6; }
