@@ -39,7 +39,7 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
 <body class="${look}">
 <header class="top"><div class="wrap">
   <a class="brand" href="${root || './'}"><img src="${root}img/oftensoft.svg" width="32" height="32" alt="">OftenSoft</a>
-  <details class="menu"><summary>Apps</summary>
+  ${path ? '' : '<a class="games" href="https://game.oftensoft.com/">Games</a>\n  '}<details class="menu"><summary>Apps</summary>
     <nav aria-label="Apps">${apps.map((a) => `
       <a href="${root}${a.slug}/"${a === current ? ' aria-current="page"' : ''}>${icon(a, root, 40)}<span><b>${esc(a.name)}</b>${a.kind}</span></a>`).join('')}
     </nav>
