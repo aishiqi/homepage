@@ -227,7 +227,7 @@ export const apps = [
     search: { title: 'Vocabulary Highlighter: Learn English Words as You Read', text: 'Learn English vocabulary in Chrome. Hover over a word for its Chinese meaning, save it, and see it highlighted on web pages and in YouTube captions.', category: 'EducationalApplication' },
     name: 'Vocabulary Highlighter',
     kind: 'Chrome extension',
-    companion: 'OftenSoft Vocabulary, its iPhone app', // named on the privacy and support pages
+    companion: 'the iPhone app of the same name', // named on the privacy and support pages
     icon: 'vocabulary-highlighter.png',
     look: 'amber',
     tagline: 'Look up English words by hovering, save them, and spot them again on every page.',
