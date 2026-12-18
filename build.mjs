@@ -199,8 +199,8 @@ await writeFile('docs/404.html', missing);
 for (const a of apps) {
   await publish(`${a.slug}/`, appPage(a));
   const [policy, help] = [privacy[a.slug], support[a.slug]];
-  if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, a ${a.kind}. Last updated ${policy.date}.`, policy.parts));
-  if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, a ${a.kind}.`, help));
+  if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, a ${a.kind}${a.companion ? `, and ${esc(a.companion)}` : ''}. Last updated ${policy.date}.`, policy.parts));
+  if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, a ${a.kind}${a.companion ? `, and ${esc(a.companion)}` : ''}.`, help));
   for (const f of [a.icon, a.cover.file, `share-${a.slug}.jpg`, ...a.shots.map((s) => s.file)]) await readFile(`docs/img/${f}`).catch(() => console.warn(`Missing picture: docs/img/${f}`));
 }
 await writeFile('docs/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${listed.join('')}</urlset>\n`);
