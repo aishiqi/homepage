@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { apps } from './apps.mjs';
-import { privacy, support } from './texts.mjs';
+import { dictionary, privacy, support } from './texts.mjs';
 
 process.chdir(import.meta.dirname);
 // Browsers keep the style and script for a while. A new address after each change keeps them in step with the page.
@@ -201,6 +201,7 @@ for (const a of apps) {
   const [policy, help] = [privacy[a.slug], support[a.slug]];
   if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, a ${a.kind}${a.companion ? `, and ${esc(a.companion)}` : ''}. Last updated ${policy.date}.`, policy.parts));
   if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, a ${a.kind}${a.companion ? `, and ${esc(a.companion)}` : ''}.`, help));
+  if (dictionary[a.slug]) await publish(`${a.slug}/dictionary/`, textPage(a, 'dictionary', 'Dictionary', `The open English–Chinese dictionary in ${a.name} for iPhone.`, `The English–Chinese dictionary inside ${esc(a.name)} for iPhone, from version 1.1. You may use it, share it and change it, under the licence below.`, dictionary[a.slug]));
   for (const f of [a.icon, a.cover.file, `share-${a.slug}.jpg`, ...a.shots.map((s) => s.file)]) await readFile(`docs/img/${f}`).catch(() => console.warn(`Missing picture: docs/img/${f}`));
 }
 await writeFile('docs/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${listed.join('')}</urlset>\n`);

@@ -14,6 +14,8 @@ It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are e
 
 `docs/vocabulary-highlighter/presets/` holds the word lists that the Vocabulary apps offer under *Load preset*. The apps read them from there, so keep the address. To offer another list, add its CSV file and name it in `index.json`.
 
+`docs/vocabulary-highlighter/dictionary/dictionary.sqlite` is the dictionary inside the iPhone app, which its licence asks to offer here. Replace it when the app gets a new one, and keep the address.
+
 - **Support pages and privacy policies** are in `texts.mjs`.
 
 To look at it locally: `python3 -m http.server -d docs 8123`
