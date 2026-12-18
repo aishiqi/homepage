@@ -1,0 +1,6 @@
+The phonetics and meanings in these lists come from Wiktionary (https://en.wiktionary.org and https://zh.wiktionary.org, extracted
+by Wiktextract, https://kaikki.org) and CC-CEDICT (https://cc-cedict.org), by their contributors. They were selected, shortened,
+put together and converted to simplified characters.
+
+Like their sources, they are available under Creative Commons Attribution-ShareAlike 4.0:
+https://creativecommons.org/licenses/by-sa/4.0/
