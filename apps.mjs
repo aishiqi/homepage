@@ -234,6 +234,7 @@ export const apps = [
     title: 'Meet your new words again, everywhere you read',
     intro: 'Hover over an English word to see what it means in Chinese. Save it, and it is highlighted on every page you open from then on.',
     store: null,
+    appStore: 'https://apps.apple.com/app/id6849114358', // the iPhone app, a button beside Add to Chrome
     note: 'Free, with no account. Sync through your own Google Drive if you like.',
     cover: { file: 'vocab-hover.webp', at: '20% 27%', alt: 'An article with saved English words highlighted and a card explaining one of them' },
     shots: [
