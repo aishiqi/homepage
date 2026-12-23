@@ -319,4 +319,51 @@ export const apps = [
     ],
     links: [],
   },
+  {
+    slug: 'caller-directory',
+    search: { title: 'Caller Directory: Caller ID for Bay Area Businesses', text: 'iPhone caller ID for the San Francisco Bay Area. See the names of local businesses and licensed contractors when they call. Works offline, no account.', category: 'UtilitiesApplication' },
+    name: 'Caller Directory',
+    kind: 'iPhone app', // `appStore` is then its main button
+    icon: 'caller-directory.png',
+    look: 'green',
+    tagline: 'See which Bay Area business is calling, and add names of your own.',
+    title: 'See which business is calling',
+    intro: 'Caller Directory gives your iPhone the names of local businesses and licensed contractors in the San Francisco Bay Area, so a call shows a name instead of only a number.',
+    appStore: null,
+    note: 'Free, with no account. Works offline.',
+    cover: { file: 'caller-directory-find.webp', at: '0 0', alt: 'Caller Directory on three iPhones: the groups, a search and the details of a library' },
+    shots: [
+      { file: 'caller-directory-find.webp', w: 1800, h: 1240, name: 'Directory', text: 'Choose the groups calls use, search all of them, and open a caller for its details.', alt: 'Three iPhone screens: the list of groups, search results for “branch library”, and the details of a library.' },
+      { file: 'caller-directory-calls.webp', w: 1800, h: 1240, name: 'Look up and prefix', text: 'Look up a number that called you, and choose what is shown before each name.', alt: 'Two iPhone screens: matches for a partly typed number, and the settings of a group with a prefix for calls.' },
+    ],
+    featuresTitle: 'A name for the numbers you don’t know',
+    features: [
+      ['Names on calls', 'iOS shows the name on the incoming call screen when the number is in a group you switched on.'],
+      ['Made for the Bay Area', 'More than 300,000 numbers of local businesses and state-licensed contractors in nine counties, from San Jose to Santa Rosa.'],
+      ['Look up a missed call', 'Copy a number from Recents and paste it, or type it and see matches with each digit.'],
+      ['Your own names', 'Change a name, or add callers and groups. The built-in lists stay as they are, so you can always go back.'],
+      ['You decide the order', 'Switch groups on or off and sort them. If a number is in several, calls use the highest one.'],
+      ['Import and export', 'Bring a group in from a CSV file, or save one to share it.'],
+    ],
+    facts: {
+      title: 'Good to know',
+      rows: [
+        ['Turning it on', 'After installing, switch on Caller Directory in the iPhone’s call settings. The app has a button that takes you there.'],
+        ['Your calls', 'iOS does not tell the app who calls you. It matches the numbers itself.'],
+        ['Your data', 'Your names, groups and look-ups stay on your iPhone.'],
+        ['The lists', 'From Overture Maps Foundation and the California Contractors State License Board. Entries can be out of date.'],
+      ],
+    },
+    faq: [
+      ['Does it block spam calls?', 'No. It shows names and never blocks or silences a call.'],
+      ['Does it work outside the Bay Area?', 'The built-in lists cover only the nine Bay Area counties. Callers and groups you add yourself can have numbers from anywhere.'],
+      ['Does it need a connection?', 'No. The lists are inside the app. Only links, such as a website or a Google search, need one.'],
+      ['What if the number is also in my contacts?', 'Your iPhone shows your own contact’s name.'],
+      ['Is it an official app of a public authority?', 'No. It is an independent app, not made by or connected with the State of California or Overture Maps Foundation.'],
+    ],
+    links: [
+      ['Support', 'support/'],
+      ['Privacy policy', 'privacy/'],
+    ],
+  },
 ];

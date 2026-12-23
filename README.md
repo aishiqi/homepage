@@ -10,6 +10,7 @@ It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are e
 
 - **An extension is in the Chrome Web Store:** set its `store` to the store address. The inactive button becomes a link.
 - **A Mac app is ready:** set its `download` to the address of the file.
+- **An iPhone app is in the App Store:** set its `appStore` to the store address.
 - **A new app:** add an entry, and put its icon and screenshots in `docs/img`. It then appears in the gallery and the Apps menu.
 
 `docs/vocabulary-highlighter/presets/` holds the word lists that the Vocabulary apps offer under *Load preset*. The apps read them from there, so keep the address. To offer another list, add its CSV file and name it in `index.json`.

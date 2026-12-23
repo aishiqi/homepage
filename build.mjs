@@ -52,30 +52,31 @@ ${body}
 </html>
 `;
 
-const status = (a) => (a.download || a.store ? 'Available now' : a.soon ?? 'Coming soon');
+const available = (a) => a.download || a.store || (a.kind === 'iPhone app' && a.appStore);
+const status = (a) => (available(a) ? 'Available now' : a.soon ?? 'Coming soon');
 
 // What the site and each app are, in the form search engines read (schema.org).
 const maker = { '@type': 'Organization', '@id': `${SITE}#maker`, name: 'OftenSoft', url: SITE, logo: `${SITE}img/oftensoft-512.png`, sameAs: ['https://github.com/aishiqi'] };
 const software = (a) => ({
   '@type': 'SoftwareApplication', '@id': `${SITE}${a.slug}/#app`, name: a.name, description: a.search.text, url: `${SITE}${a.slug}/`,
-  applicationCategory: a.search.category, operatingSystem: a.kind === 'Mac app' ? 'macOS' : 'Chrome',
+  applicationCategory: a.search.category, operatingSystem: { 'Mac app': 'macOS', 'iPhone app': 'iOS' }[a.kind] ?? 'Chrome',
   image: `${SITE}img/share-${a.slug}.jpg`, screenshot: a.shots.map((s) => `${SITE}img/${s.file}`), featureList: a.features.map(([h]) => h),
-  ...(a.download || a.store ? { offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } } : {}),
-  ...(a.download ? { downloadUrl: a.download } : {}), ...(a.store ? { installUrl: a.store } : {}),
+  ...(available(a) ? { offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } } : {}),
+  ...(a.download ? { downloadUrl: a.download } : {}), ...(a.store ? { installUrl: a.store } : a.kind === 'iPhone app' && a.appStore ? { installUrl: a.appStore } : {}),
   publisher: { '@id': maker['@id'] },
 });
 
 const home = page({
   root: '', path: '', look: 'home',
-  title: 'OftenSoft: Free Apps for Mac and Chrome',
-  description: 'Free apps for Mac and Chrome: find files instantly, see what fills your disk, listen to web pages with AI voices, and learn English words as you read.',
+  title: 'OftenSoft: Free Apps for Mac, iPhone and Chrome',
+  description: 'Free apps for Mac, iPhone and Chrome: find files instantly, see what fills your disk, listen to web pages with AI voices, and learn English words as you read.',
   data: [
     { '@type': 'WebSite', '@id': `${SITE}#site`, name: 'OftenSoft', alternateName: ['Often Soft', 'oftensoft.com'], url: SITE, publisher: { '@id': maker['@id'] } },
     maker,
     { '@type': 'ItemList', itemListElement: apps.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: `${SITE}${a.slug}/` })) },
   ],
   body: `<main class="wrap">
-  <h1>Free apps for Mac and Chrome</h1>
+  <h1>Free apps for Mac, iPhone and Chrome</h1>
   <p class="intro">Small tools for things you do often: find a file, clear a full disk, listen to an article, learn new English words, keep track of quotes.</p>
   <ul class="gallery">${apps.map((a) => `
     <li><a class="tile ${a.look}" href="${a.slug}/">
@@ -93,6 +94,7 @@ const apple = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColo
 
 function action(a) {
   const iphone = a.appStore ? `<a class="button apple" href="${a.appStore}">${apple}Get the iPhone app</a>` : ''; // its companion on the App Store, in black
+  if (a.kind === 'iPhone app') return iphone || `<button class="button" type="button" disabled>${apple}Get the iPhone app</button><span class="soon">Coming soon to the App Store</span>`;
   if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>${a.github ? `<a class="button line" href="${a.github}">${octocat}View on GitHub</a>` : ''}`;
   if (a.store) return `<a class="button" href="${a.store}">${chrome}Add to Chrome</a>${iphone}`;
   if (a.kind === 'Mac app') return `<button class="button" type="button" disabled>Download for Mac</button><span class="soon">${status(a)}</span>`;
@@ -180,6 +182,8 @@ const textPage = (a, path, title, description, lead, parts) => page({
 </main>`,
 });
 
+const kindOf = (a) => `${a.kind.startsWith('iPhone') ? 'an' : 'a'} ${a.kind}`;
+
 // GitHub Pages shows this for any missing address, at any depth, so its links start at the domain.
 const missing = page({
   root: '/', look: 'home', index: false, title: 'Page not found', description: 'This page does not exist.',
@@ -203,8 +207,8 @@ await writeFile('docs/404.html', missing);
 for (const a of apps) {
   await publish(`${a.slug}/`, appPage(a));
   const [policy, help] = [privacy[a.slug], support[a.slug]];
-  if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, a ${a.kind}${a.companion ? `, and ${esc(a.companion)}` : ''}. Last updated ${policy.date}.`, policy.parts));
-  if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, a ${a.kind}${a.companion ? `, and ${esc(a.companion)}` : ''}.`, help));
+  if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, ${kindOf(a)}${a.companion ? `, and ${esc(a.companion)}` : ''}. Last updated ${policy.date}.`, policy.parts));
+  if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, ${kindOf(a)}${a.companion ? `, and ${esc(a.companion)}` : ''}.`, help));
   if (dictionary[a.slug]) await publish(`${a.slug}/dictionary/`, textPage(a, 'dictionary', 'Dictionary', `The open English–Chinese dictionary in ${a.name} for iPhone.`, `The English–Chinese dictionary inside ${esc(a.name)} for iPhone, from version 1.1. You may use it, share it and change it, under the licence below.`, dictionary[a.slug]));
   for (const f of [a.icon, a.cover.file, `share-${a.slug}.jpg`, ...a.shots.map((s) => s.file)]) await readFile(`docs/img/${f}`).catch(() => console.warn(`Missing picture: docs/img/${f}`));
 }

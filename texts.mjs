@@ -1,5 +1,18 @@
 // The support pages and privacy policies, by app. The texts are HTML. Change the date of a policy with its text.
 export const privacy = {
+  'caller-directory': {
+    date: '23 December 2026',
+    parts: [
+      ['In short', 'What you add and look up stays on your iPhone. There is no account, no advertising and no tracking. The developer runs no server that receives your data, and does not collect or sell it.'],
+      ['Your calls', 'The app cannot see your calls. It gives iOS a list of numbers and names, and iOS compares incoming calls with that list on the iPhone. The app is not told who called, or whether a name was shown.'],
+      ['What is saved', 'On your iPhone: the callers and groups you add or import, your changes to names, your settings, and the numbers you recently looked up. You can delete single look-ups or all of them on the Home tab. If you back up your iPhone, this data can be part of the backup.'],
+      ['When something leaves the iPhone', 'Only when you ask for it. Search Google opens your browser and sends the number to Google. A website, map, email or license link opens that address, and its operator can see your IP address. An exported group goes where you send it. The privacy policies of those services apply.'],
+      ['Pasting a number', 'The app reads the clipboard only when you tap the paste button.'],
+      ['The built-in lists', 'The app contains contact details of businesses in the San Francisco Bay Area. They come from <a href="https://overturemaps.org">Overture Maps Foundation</a>, which publishes open map data, and from the public license records of the <a href="https://www.cslb.ca.gov">California Contractors State License Board</a>. They are used only to show who a business number belongs to.', 'If your business is listed and you want the entry corrected or removed, see the <a href="../support/">support page</a>. The change comes with the next update of the app.'],
+      ['Deleting your data', 'Deleting the app deletes everything it saved on the iPhone.'],
+      ['Changes and questions', 'Changes to this policy are posted here with a new date. For questions, see the <a href="../support/">support page</a>.'],
+    ],
+  },
   'vocabulary-highlighter': {
     date: '18 December 2026',
     parts: [
@@ -19,6 +32,17 @@ export const privacy = {
 };
 
 export const support = {
+  'caller-directory': [
+    ['No names appear on calls', 'Open the app’s Settings tab and tap “Open phone call settings”. Switch on Caller Directory there. Then check in the Directory tab that the group you want has a check mark. After the first start or a change, iOS can need a moment to load the names.'],
+    ['A call shows only a number', 'The number is not in a group that is switched on. The lists do not have every business, and many companies call from numbers they do not publish. You can add the number yourself.'],
+    ['A name is wrong or out of date', 'Open the caller and tap Edit. Your version is saved in My Callers and used for calls, if that group is above the others in the Directory tab. To go back, open the caller and tap “Delete my version”.'],
+    ['How do I look up a missed call?', 'In the Phone app, touch and hold the number under Recents and copy it. Then tap the paste button on the Home tab. iOS does not let the app read your calls itself.'],
+    ['A number is in several groups', 'Calls use the highest group in the Directory tab that is switched on. To change the order, open the … menu there and tap “Reorder groups”.'],
+    ['Which columns does a CSV file need?', '<code>number</code> and <code>name</code>. You can add <code>company</code>, <code>category</code> (person, business or spam) and <code>notes</code>. Your own groups can hold 10,000 callers in all.'],
+    ['Can it block calls?', 'No. It only shows names.'],
+    ['My business is listed. How do I correct or remove it?', 'Write on GitHub, as described below, with the name of the business and what should change. Posts there are public, so leave out private details.'],
+    ['Report a problem or ask a question', 'Write on <a href="https://github.com/aishiqi/homepage/issues">GitHub</a>, and say that it is about Caller Directory. Posts there are public, so leave out private details.'],
+  ],
   'vocabulary-highlighter': [
     ['Nothing is highlighted, and no card appears', 'Reload the page: tabs that were open before the extension was installed or updated need that once. Then open the extension’s button in the toolbar and look in Settings whether it is turned off, everywhere or on this website. Chrome does not let extensions run on its own pages, in the Chrome Web Store or in PDF files.'],
     ['A saved word is not highlighted', 'Only words with a label that is switched on under Highlighting in Settings are highlighted. At first that is “Unknown”.'],
