@@ -334,7 +334,7 @@ export const apps = [
     cover: { file: 'caller-directory-find.webp', at: '0 0', alt: 'Caller Directory on three iPhones: the groups, a search and the details of a library' },
     shots: [
       { file: 'caller-directory-find.webp', w: 1800, h: 1240, name: 'Directory', text: 'Choose the groups calls use, search all of them, and open a caller for its details.', alt: 'Three iPhone screens: the list of groups, search results for “branch library”, and the details of a library.' },
-      { file: 'caller-directory-calls.webp', w: 1800, h: 1240, name: 'Look up and prefix', text: 'Look up a number that called you, and choose what is shown before each name.', alt: 'Two iPhone screens: matches for a partly typed number, and the settings of a group with a prefix for calls.' },
+      { file: 'caller-directory-calls.webp', w: 1800, h: 1240, name: 'Look up and prefix', text: 'Look up a number that called you, and choose what is shown before each name.', alt: 'Two iPhone screens: matches for a partly typed number, and the app’s settings with 📚 as the prefix for all calls.' },
     ],
     featuresTitle: 'A name for the numbers you don’t know',
     features: [
@@ -343,6 +343,9 @@ export const apps = [
       ['Look up a missed call', 'Copy a number from Recents and paste it, or type it and see matches with each digit.'],
       ['Your own names', 'Change a name, or add callers and groups. The built-in lists stay as they are, so you can always go back.'],
       ['You decide the order', 'Switch groups on or off and sort them. If a number is in several, calls use the highest one.'],
+      ['See where a name comes from', 'Put 📚 or your own text before every name on calls, and a different one for each group.'],
+      ['Search everything', 'Find a caller by name, number, address or website, in all groups at once.'],
+      ['Call or get directions', 'Tap a number to call it, or an address to open it in your maps app.'],
       ['Import and export', 'Bring a group in from a CSV file, or save one to share it.'],
     ],
     facts: {

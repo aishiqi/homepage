@@ -33,7 +33,7 @@ export const privacy = {
 
 export const support = {
   'caller-directory': [
-    ['No names appear on calls', 'Open the app’s Settings tab and tap “Open phone call settings”. Switch on Caller Directory there. Then check in the Directory tab that the group you want has a check mark. After the first start or a change, iOS can need a moment to load the names.'],
+    ['No names appear on calls', 'Open the app’s Settings tab and tap “Open phone call settings”. Switch on Caller Directory there. Then check in the Directory tab that the group you want is switched on. After the first start or a change, iOS can need a moment to load the names.'],
     ['A call shows only a number', 'The number is not in a group that is switched on. The lists do not have every business, and many companies call from numbers they do not publish. You can add the number yourself.'],
     ['A name is wrong or out of date', 'Open the caller and tap Edit. Your version is saved in My Callers and used for calls, if that group is above the others in the Directory tab. To go back, open the caller and tap “Delete my version”.'],
     ['How do I look up a missed call?', 'In the Phone app, touch and hold the number under Recents and copy it. Then tap the paste button on the Home tab. iOS does not let the app read your calls itself.'],
