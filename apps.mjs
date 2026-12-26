@@ -329,7 +329,7 @@ export const apps = [
     tagline: 'See which Bay Area business is calling, and add names of your own.',
     title: 'See which business is calling',
     intro: 'Caller Directory gives your iPhone the names of local businesses and licensed contractors in the San Francisco Bay Area, so a call shows a name instead of only a number.',
-    appStore: null,
+    appStore: 'https://apps.apple.com/us/app/caller-id-directory/id6851245436',
     note: 'Free, with no account. Works offline.',
     cover: { file: 'caller-directory-find.webp', at: '0 0', alt: 'Caller Directory on three iPhones: the groups, a search and the details of a library' },
     shots: [
