@@ -371,13 +371,13 @@ export const apps = [
   },
   {
     slug: 'pdfdiff',
-    search: { title: 'PDFdiff: Compare Two PDFs and See What Changed', text: 'Compare two PDFs side by side and step through every change. Finds added and removed pages, and compares on your own computer without uploading your files.', category: 'UtilitiesApplication' },
+    search: { title: 'PDFdiff: Free PDF Diff Comparison', text: 'Compare two PDFs side by side and step through every change. Finds added and removed pages, and compares on your own computer without uploading your files.', category: 'UtilitiesApplication' },
     name: 'PDFdiff',
     kind: 'Web app', // set `open` to its address when it is online
     icon: 'pdfdiff.svg',
     look: 'violet',
     tagline: 'Compare two PDFs side by side and step through every change.',
-    title: 'See what changed between two PDFs',
+    title: 'Free PDF Diff Comparison',
     intro: 'PDFdiff puts two versions of a document next to each other, highlights what is different, and takes you from one change to the next. It all happens in your browser, so your files stay on your computer.',
     open: null,
     note: 'Compares on your own computer. Nothing is uploaded.',
