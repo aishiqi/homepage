@@ -379,7 +379,7 @@ export const apps = [
     tagline: 'Compare two PDFs side by side. Your files stay on your computer.',
     title: 'Free PDF Diff Comparison',
     intro: 'PDFdiff puts two versions of a document next to each other, highlights what is different, and takes you from one change to the next.',
-    open: null,
+    open: 'app/', // the built app, copied to docs/pdfdiff/app
     promise: ['Your PDFs never leave your computer', 'They are compared and saved in your own browser, and never sent to the Internet.'], // a highlighted box in place of `note`
     cover: { file: 'pdfdiff-compare.webp', at: '0 0', alt: 'PDFdiff showing two versions of a guide side by side, with the changed prices highlighted' },
     shots: [
@@ -411,7 +411,7 @@ export const apps = [
     faq: [
       ['Are my PDFs uploaded?', 'No. Your PDFs, the results and your bookmarks are never sent to the Internet. They are saved only in your browser, and Clear All in the menu deletes them.'],
       ['Does it work offline?', 'Yes. Once the page has loaded, you can turn off your connection and still compare PDFs.'],
-      ['Can I use it now?', 'Not yet. It is coming soon.'],
+      ['Is it free?', 'Yes. There is nothing to install and no account.'],
     ],
     links: [],
   },
