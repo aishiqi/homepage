@@ -371,17 +371,17 @@ export const apps = [
   },
   {
     slug: 'pdfdiff',
-    search: { title: 'PDFdiff: Free PDF Diff Comparison', text: 'Compare two PDFs side by side and step through every change. Your files stay on your own computer and are never sent to the Internet.', category: 'UtilitiesApplication' },
-    name: 'PDFdiff',
+    search: { title: 'Free PDF Diff: Compare Two PDFs Side by Side', text: 'Compare two PDFs side by side and step through every change. Your files stay on your own computer and are never sent to the Internet.', category: 'UtilitiesApplication' },
+    name: 'Free PDF Diff',
     kind: 'Web app', // set `open` to its address when it is online
     icon: 'pdfdiff.svg',
     look: 'violet',
     tagline: 'Compare two PDFs side by side. Your files stay on your computer.',
     title: 'Free PDF Diff Comparison',
-    intro: 'PDFdiff puts two versions of a document next to each other, highlights what is different, and takes you from one change to the next.',
+    intro: 'Free PDF Diff puts two versions of a document next to each other, highlights what is different, and takes you from one change to the next.',
     open: 'app/', // the built app, copied to docs/pdfdiff/app
     promise: ['Your PDFs never leave your computer', 'They are compared and saved in your own browser, and never sent to the Internet.'], // a highlighted box in place of `note`
-    cover: { file: 'pdfdiff-compare.webp', at: '0 0', alt: 'PDFdiff showing two versions of a guide side by side, with the changed prices highlighted' },
+    cover: { file: 'pdfdiff-compare.webp', at: '0 0', alt: 'Free PDF Diff showing two versions of a guide side by side, with the changed prices highlighted' },
     shots: [
       { file: 'pdfdiff-compare.webp', w: 1800, h: 1183, name: 'Compare', text: 'Both versions side by side, with every change listed on the left.', alt: 'Page 2 of two versions of a garden guide side by side. A price that went from $60 to $72 is selected, and the list on the left shows each change before and after.' },
       { file: 'pdfdiff-pixels.webp', w: 1800, h: 1183, name: 'Pixels', text: 'Point at a block to see it before and after.', alt: 'Pixels mode with changed areas outlined and a small card showing $60 before and $72 after.' },

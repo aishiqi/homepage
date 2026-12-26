@@ -18,7 +18,7 @@ It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are e
 
 `docs/vocabulary-highlighter/dictionary/dictionary.sqlite` is the dictionary inside the iPhone app, which its licence asks to offer here. Replace it when the app gets a new one, and keep the address.
 
-`docs/pdfdiff/app/` is the built PDFdiff web app. To update it, run `npm run build` in the PDFDiff project and replace the folder with its `dist/`.
+`docs/pdfdiff/app/` is the built Free PDF Diff web app. To update it, run `npm run build` in the PDFDiff project and replace the folder with its `dist/`.
 
 - **Support pages and privacy policies** are in `texts.mjs`.
 
