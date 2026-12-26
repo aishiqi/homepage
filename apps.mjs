@@ -371,16 +371,16 @@ export const apps = [
   },
   {
     slug: 'pdfdiff',
-    search: { title: 'PDFdiff: Free PDF Diff Comparison', text: 'Compare two PDFs side by side and step through every change. Finds added and removed pages, and compares on your own computer without uploading your files.', category: 'UtilitiesApplication' },
+    search: { title: 'PDFdiff: Free PDF Diff Comparison', text: 'Compare two PDFs side by side and step through every change. Your files stay on your own computer and are never sent to the Internet.', category: 'UtilitiesApplication' },
     name: 'PDFdiff',
     kind: 'Web app', // set `open` to its address when it is online
     icon: 'pdfdiff.svg',
     look: 'violet',
-    tagline: 'Compare two PDFs side by side and step through every change.',
+    tagline: 'Compare two PDFs side by side. Your files stay on your computer.',
     title: 'Free PDF Diff Comparison',
-    intro: 'PDFdiff puts two versions of a document next to each other, highlights what is different, and takes you from one change to the next. It all happens in your browser, so your files stay on your computer.',
+    intro: 'PDFdiff puts two versions of a document next to each other, highlights what is different, and takes you from one change to the next.',
     open: null,
-    note: 'Compares on your own computer. Nothing is uploaded.',
+    promise: ['Your PDFs never leave your computer', 'They are compared and saved in your own browser, and never sent to the Internet.'], // a highlighted box in place of `note`
     cover: { file: 'pdfdiff-compare.webp', at: '0 0', alt: 'PDFdiff showing two versions of a guide side by side, with the changed prices highlighted' },
     shots: [
       { file: 'pdfdiff-compare.webp', w: 1800, h: 1183, name: 'Compare', text: 'Both versions side by side, with every change listed on the left.', alt: 'Page 2 of two versions of a garden guide side by side. A price that went from $60 to $72 is selected, and the list on the left shows each change before and after.' },
@@ -409,8 +409,8 @@ export const apps = [
       ],
     },
     faq: [
-      ['Are my PDFs uploaded?', 'No. They are compared in your browser and saved only there. Clear All in the menu deletes them.'],
-      ['Does it work offline?', 'Yes. Once the page has loaded, it does not need a connection.'],
+      ['Are my PDFs uploaded?', 'No. Your PDFs, the results and your bookmarks are never sent to the Internet. They are saved only in your browser, and Clear All in the menu deletes them.'],
+      ['Does it work offline?', 'Yes. Once the page has loaded, you can turn off your connection and still compare PDFs.'],
       ['Can I use it now?', 'Not yet. It is coming soon.'],
     ],
     links: [],

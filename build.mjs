@@ -126,7 +126,7 @@ const appPage = (a) => page({
     <h1>${esc(a.title)}</h1>
     <p>${esc(a.intro)}</p>
     <div class="get">${action(a)}</div>
-    <p class="note">${esc(a.note)}</p>
+    ${a.promise ? `<p class="promise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h.5A2.500 2.500 0 0 1 20 12.500v6a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18.500v-6A2.500 2.500 0 0 1 6.500 10zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg><span><b>${esc(a.promise[0])}</b>${esc(a.promise[1])}</span></p>` : `<p class="note">${esc(a.note)}</p>`}
   </div>
   ${a.sample ? `${sample}</div></div>` : ''}
   <section class="shots wrap" aria-label="Screenshots">
