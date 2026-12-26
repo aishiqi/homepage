@@ -52,14 +52,14 @@ ${body}
 </html>
 `;
 
-const available = (a) => a.download || a.store || (a.kind === 'iPhone app' && a.appStore);
+const available = (a) => a.download || a.store || a.open || (a.kind === 'iPhone app' && a.appStore);
 const status = (a) => (available(a) ? 'Available now' : a.soon ?? 'Coming soon');
 
 // What the site and each app are, in the form search engines read (schema.org).
 const maker = { '@type': 'Organization', '@id': `${SITE}#maker`, name: 'OftenSoft', url: SITE, logo: `${SITE}img/oftensoft-512.png`, sameAs: ['https://github.com/aishiqi'] };
 const software = (a) => ({
   '@type': 'SoftwareApplication', '@id': `${SITE}${a.slug}/#app`, name: a.name, description: a.search.text, url: `${SITE}${a.slug}/`,
-  applicationCategory: a.search.category, operatingSystem: { 'Mac app': 'macOS', 'iPhone app': 'iOS' }[a.kind] ?? 'Chrome',
+  applicationCategory: a.search.category, operatingSystem: { 'Mac app': 'macOS', 'iPhone app': 'iOS', 'Web app': 'Any' }[a.kind] ?? 'Chrome',
   image: `${SITE}img/share-${a.slug}.jpg`, screenshot: a.shots.map((s) => `${SITE}img/${s.file}`), featureList: a.features.map(([h]) => h),
   ...(available(a) ? { offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } } : {}),
   ...(a.download ? { downloadUrl: a.download } : {}), ...(a.store ? { installUrl: a.store } : a.kind === 'iPhone app' && a.appStore ? { installUrl: a.appStore } : {}),
@@ -97,6 +97,7 @@ function action(a) {
   if (a.kind === 'iPhone app') return iphone || `<button class="button" type="button" disabled>${apple}Get the iPhone app</button><span class="soon">Coming soon to the App Store</span>`;
   if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>${a.github ? `<a class="button line" href="${a.github}">${octocat}View on GitHub</a>` : ''}`;
   if (a.store) return `<a class="button" href="${a.store}">${chrome}Add to Chrome</a>${iphone}`;
+  if (a.kind === 'Web app') return a.open ? `<a class="button" href="${a.open}">Open ${esc(a.name)}</a>` : `<button class="button" type="button" disabled>Open ${esc(a.name)}</button><span class="soon">${status(a)}</span>`;
   if (a.kind === 'Mac app') return `<button class="button" type="button" disabled>Download for Mac</button><span class="soon">${status(a)}</span>`;
   return `<button class="button" type="button" disabled>${chrome}Add to Chrome</button>${iphone}<span class="soon">Coming soon to the Chrome Web Store</span>`;
 }
