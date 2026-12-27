@@ -1,0 +1,149 @@
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
+const CATS = { s: 'Sights', w: 'Walks', f: 'Family & kids', b: 'Beaches', p: 'Parks', v: 'Views', r: 'Redwoods', a: 'Animals', m: 'Museums', n: 'Towns', h: 'History', e: 'Food & wine' };
+const FEED_STEP = 8;
+
+// A photo is [path on Commons, width, height, author, license, license address].
+const photo = (p, width) => {
+  const file = p[0].split('/').pop();
+  return p[1] > width ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${p[0]}/${width}px-${file}` : `https://upload.wikimedia.org/wikipedia/commons/${p[0]}`;
+};
+const img = (p, width, alt, sizes) => `<img src="${photo(p, width)}"${sizes ? ` srcset="${[330, 500, 960].map((w) => `${photo(p, w)} ${w}w`).join(',')}" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async">`;
+
+let places = [], shown = [], drawn = 0, map, pins, markers = {};
+const state = { q: '', cat: '', area: '', view: 'list' };
+const byId = (id) => places.find((p) => p.id === id);
+const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '');
+
+function links(p) {
+  const at = encodeURIComponent(`${p.name}, ${p.city}, CA`);
+  return `<a href="https://www.google.com/maps/dir/?api=1&destination=${at}" target="_blank" rel="noopener">Directions</a>${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">Official site</a>` : ''}`;
+}
+function card(p) {
+  const n = p.photos.length, few = n < 8;
+  return `<article class="place" id="${p.id}">
+  <div class="head"><div><h2>${esc(p.name)}</h2><p class="where">${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}</p><p class="desc">${esc(p.desc)}</p></div>
+  <div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div></div>
+  <div class="shots${few ? ' few' : ''}">${p.photos.slice(0, 8).map((f, i, a) => {
+    const last = i === a.length - 1;
+    return `<button type="button" data-${last ? 'all' : 'one'}="${last ? `See all ${n} photos` : i}" data-id="${p.id}"${last ? ' class="all"' : ''} aria-label="${esc(last ? `See all ${n} photos of ${p.name}` : `Photo ${i + 1} of ${p.name}`)}">${img(f, 500, '', i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw')}</button>`;
+  }).join('')}</div>
+</article>`;
+}
+function drawMore() {
+  const next = shown.slice(drawn, drawn + FEED_STEP);
+  if (!next.length) return false;
+  $('#feed').insertAdjacentHTML('beforeend', next.map(card).join(''));
+  drawn += next.length;
+  return true;
+}
+const moreSeen = new IntersectionObserver(([e]) => { if (e.isIntersecting) fill(); }, { rootMargin: '1200px' });
+function fill() { if (state.view === 'list' && drawMore()) requestAnimationFrame(() => { if ($('#more').getBoundingClientRect().top < innerHeight + 1200) fill(); }); }
+
+const fits = (p, s) => (!s.cat || p.cats.includes(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w));
+function apply() {
+  shown = places.filter((p) => fits(p, state)); drawn = 0;
+  $('#feed').innerHTML = shown.length ? '' : '<div class="none"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
+  $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : '';
+  for (const b of $('#cats').children) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
+  $('#area').value = state.area; if ($('#q').value !== state.q) $('#q').value = state.q;
+  document.body.classList.toggle('mapping', state.view === 'map');
+  $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
+  $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
+  const h = new URLSearchParams(Object.entries(state).filter(([k, v]) => v && !(k === 'view' && v === 'list'))).toString();
+  history.replaceState(history.state, '', h ? `#${h}` : location.pathname + location.search);
+  state.view === 'map' ? drawMap() : fill();
+}
+/** Changing a filter far down the feed brings the start of the new results into view. */
+function change(part) { Object.assign(state, part); const top = $('.mast').offsetHeight; apply(); if (state.view === 'map' || scrollY > top) scrollTo(0, top); }
+
+function drawMap() {
+  if (!map) {
+    map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    pins = L.markerClusterGroup({ maxClusterRadius: 42, showCoverageOnHover: false, iconCreateFunction: (c) => L.divIcon({ html: `<span>${c.getChildCount()}</span>`, className: 'group', iconSize: [42, 42] }) }).addTo(map);
+    map.on('popupopen popupclose', (e) => {
+      const on = e.type === 'popupopen', m = e.popup._source; if (!m?.place) return;
+      m._icon?.classList.toggle('on', on);
+      const row = $(`#side [data-pin="${m.place.id}"]`); if (!row) return;
+      row.toggleAttribute('aria-current', on); if (on) row.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+  }
+  map.invalidateSize(); pins.clearLayers(); markers = {};
+  pins.addLayers(shown.map((p) => {
+    const m = markers[p.id] = L.marker(p.at, { title: p.name, alt: p.name, icon: L.divIcon({ className: '', html: '<div class="pin" style="width:26px;height:26px"></div>', iconSize: [26, 26], iconAnchor: [13, 31], popupAnchor: [0, -28] }) });
+    m.place = p;
+    return m.bindPopup(() => `${img(p.photos[0], 500, p.name)}<div><b>${esc(p.name)}</b><br>${esc(p.city)}<p class="acts"><button type="button" data-read="${p.id}">Photos and details</button>${links(p).split('</a>')[0]}</a></p></div>`, { maxWidth: 270, minWidth: 270, autoPanPadding: [16, 16] });
+  }));
+  $('#side').innerHTML = shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 250, '')}<span><b>${esc(p.name)}</b><span>${esc(p.city)}</span></span></button>`).join('') || '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
+  if (shown.length) map.fitBounds(L.latLngBounds(shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 14, animate: false });
+}
+function pin(id) { const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); pins.zoomToShowLayer(m, () => m.openPopup()); }
+function read(id) {
+  if (!shown.some((p) => p.id === id)) Object.assign(state, { q: '', cat: '', area: '' });
+  state.view = 'list'; apply();
+  while (!document.getElementById(id) && drawMore());
+  document.getElementById(id)?.scrollIntoView();
+}
+
+// The photo windows. Each one is a step in the browser history, so Back closes it.
+let open = null; // { p, i }
+const all = $('#all'), one = $('#one');
+function showAll(p) {
+  $('#all-title').textContent = `${p.name}: ${p.photos.length} photos`;
+  $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="Photo ${i + 1} of ${esc(p.name)}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}</button>`).join('');
+  all.showModal(); all.scrollTop = 0; history.pushState({ box: 1 }, '');
+}
+function showOne(p, i) {
+  const f = p.photos[i], [path, , , by, lic, url] = f, page = `https://commons.wikimedia.org/wiki/File:${path.split('/').pop()}`;
+  open = { p, i };
+  const pic = $('img', one); pic.src = photo(f, 500); pic.alt = `${p.name}, photo ${i + 1} of ${p.photos.length}`;
+  const big = new Image(); big.src = photo(f, innerWidth * devicePixelRatio > 1400 ? 1920 : 1280); big.onload = () => { if (open?.p === p && open.i === i) pic.src = big.src; };
+  $('.credit', one).innerHTML = `<span>${esc(p.name)}, ${i + 1} of ${p.photos.length}</span><span>Photo: <a href="${esc(page)}" target="_blank" rel="noopener">${esc(by)}</a>, ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</span>`;
+  if (!one.open) { one.showModal(); history.pushState({ box: 1 }, ''); }
+}
+const step = (d) => open && showOne(open.p, (open.i + d + open.p.photos.length) % open.p.photos.length);
+for (const d of [all, one]) {
+  d.addEventListener('cancel', (e) => { e.preventDefault(); history.back(); });
+  $('.x', d).onclick = () => history.back();
+}
+addEventListener('popstate', () => { if (one.open) { one.close(); open = null; $('img', one).removeAttribute('src'); } else if (all.open) all.close(); else fromAddress(); });
+$('.prev', one).onclick = () => step(-1); $('.next', one).onclick = () => step(1);
+one.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+let from = null;
+one.addEventListener('touchstart', (e) => { from = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+one.addEventListener('touchend', (e) => { if (from === null || visualViewport.scale > 1.05) return; const d = e.changedTouches[0].clientX - from; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); });
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if ('all' in d) showAll(byId(d.id));
+  else if ('one' in d) showOne(byId(d.id), +d.one);
+  else if (d.map) { if (!shown.some((p) => p.id === d.map)) return; change({ view: 'map' }); pin(d.map); }
+  else if (d.pin) pin(d.pin);
+  else if (d.read) read(d.read);
+  else if ('cat' in d) change({ cat: d.cat === state.cat ? '' : d.cat });
+  else if (b.id === 'clear') change({ q: '', cat: '', area: '' });
+});
+$('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
+$('#area').onchange = (e) => change({ area: e.target.value });
+$('#q').oninput = (e) => change({ q: e.target.value });
+new ResizeObserver(([e]) => { document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
+
+function fromAddress() {
+  const h = location.hash.slice(1), id = byId(h) && h, s = new URLSearchParams(id ? '' : h);
+  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', view: s.get('view') === 'map' ? 'map' : 'list' });
+  if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
+  id ? read(id) : apply();
+}
+addEventListener('hashchange', fromAddress);
+fetch('places.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((list) => {
+  places = list.map((p) => ({ ...p, text: plain([p.name, p.city, p.region, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
+  $('#cats').innerHTML = `<button type="button" data-cat="">All</button>${Object.entries(CATS).filter(([c]) => places.some((p) => p.cats.includes(c))).map(([c, t]) => `<button type="button" data-cat="${c}">${esc(t)}</button>`).join('')}`;
+  const areas = {};
+  for (const p of places) (areas[p.region] ??= new Set()).add(p.city);
+  $('#area').innerHTML = `<option value="">All locations</option>${Object.entries(areas).map(([r, set]) => (set.size === 1 && set.has(r) ? `<option>${esc(r)}</option>` : `<optgroup label="${esc(r)}"><option value="${esc(r)}">All of ${esc(r)}</option>${[...set].sort().map((c) => `<option value="${esc(`${r}/${c}`)}">${esc(c)}</option>`).join('')}</optgroup>`)).join('')}`;
+  fromAddress();
+  moreSeen.observe($('#more'));
+}).catch((e) => { console.error(e); $('#count').textContent = 'The places could not be loaded. Please reload the page.'; });

@@ -206,7 +206,7 @@ async function publish(path, html) {
 await publish('', home);
 await writeFile('docs/404.html', missing);
 for (const a of apps) {
-  await publish(`${a.slug}/`, appPage(a));
+  await publish(`${a.slug}/`, a.ownPage ? await readFile(`docs/${a.slug}/index.html`, 'utf8') : appPage(a));
   const [policy, help] = [privacy[a.slug], support[a.slug]];
   if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, ${kindOf(a)}${a.companion ? `, and ${esc(a.companion)}` : ''}. Last updated ${policy.date}.`, policy.parts));
   if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, ${kindOf(a)}${a.companion ? `, and ${esc(a.companion)}` : ''}.`, help));

@@ -415,4 +415,17 @@ export const apps = [
     ],
     links: [],
   },
+  {
+    slug: 'bay-area-places',
+    ownPage: true, // docs/bay-area-places/ is the site itself, copied from the BayAreaPlaceToGo project
+    search: { title: 'Bay Area Places to Go', text: 'Sights, walks, beaches, redwoods and family days out around San Francisco Bay, with real photos and a map.', category: 'TravelApplication' },
+    name: 'Bay Area Places',
+    kind: 'Website',
+    icon: 'bay-area-places.svg',
+    look: 'rose',
+    tagline: 'Find sights, walks and family days out near San Francisco, with real photos and a map.',
+    open: './',
+    cover: { file: 'bay-area-places-list.webp', at: '0 0', alt: 'Bay Area Places showing photos of the Golden Gate Bridge' },
+    shots: [{ file: 'bay-area-places-list.webp', w: 1800, h: 1200 }],
+  },
 ];

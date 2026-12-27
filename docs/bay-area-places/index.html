@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bay Area Places to Go: Sights, Walks and Family Trips</title>
+<meta name="description" content="Places to go in the San Francisco Bay Area, with real photos and a map. Pick a category or a location: sights, walks, beaches, redwoods and days out with kids.">
+<link rel="canonical" href="https://oftensoft.com/bay-area-places/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OftenSoft">
+<meta property="og:title" content="Bay Area Places to Go">
+<meta property="og:description" content="Sights, walks, beaches, redwoods and family days out around San Francisco Bay, with real photos and a map.">
+<meta property="og:url" content="https://oftensoft.com/bay-area-places/">
+<meta property="og:image" content="https://oftensoft.com/img/share-bay-area-places.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b8351f">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://upload.wikimedia.org">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/MarkerCluster.css">
+<link rel="stylesheet" href="style.css?4d3f5eb5">
+</head>
+<body>
+<header class="mast">
+  <svg class="bridge" viewBox="0 0 1200 200" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <g fill="none" stroke="currentColor"><path stroke-width="5" d="M0 60Q170 170 330 18Q620 250 910 18Q1060 170 1200 90"/><path stroke-width="1.500" d="M60 95V160M110 121V160M160 128V160M210 116V160M260 82V160M390 60V160M440 92V160M490 113V160M540 127V160M590 134V160M640 134V160M690 127V160M740 115V160M790 96V160M840 67V160M960 66V160M1010 99V160M1060 113V160M1110 111V160M1160 101V160"/></g>
+    <path fill="currentColor" d="M0 158h1200v9H0zM318 10h8v190h-8zM334 10h8v190h-8zM318 40h24v7h-24zM318 78h24v7h-24zM318 118h24v7h-24zM898 10h8v190h-8zM914 10h8v190h-8zM898 40h24v7h-24zM898 78h24v7h-24zM898 118h24v7h-24z"/>
+  </svg>
+  <div class="wrap">
+    <a class="home" href="https://oftensoft.com/">OftenSoft</a>
+    <h1>Bay Area places to go</h1>
+    <p>Sights, walks and family days out, with real photos.</p>
+  </div>
+</header>
+<div class="bar" id="bar"><div class="wrap">
+  <div class="row">
+    <input id="q" type="search" placeholder="Search places" aria-label="Search places" autocomplete="off" enterkeyhint="search">
+    <select id="area" aria-label="Location"></select>
+    <div class="views" role="group" aria-label="View"><button type="button" id="to-list" aria-pressed="true">List</button><button type="button" id="to-map" aria-pressed="false">Map</button></div>
+  </div>
+  <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+</div></div>
+<main>
+  <section id="list" class="wrap" aria-label="Places"><p class="count" id="count" role="status"></p><div id="feed"></div><div id="more"></div></section>
+  <section id="mapview" aria-label="Map" hidden><div id="side"></div><div id="map"></div></section>
+</main>
+<footer><div class="wrap">
+  <p>Photos are from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> under free licenses. Open a photo to see who took it. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+  <p>Hours, tickets and access change, so check the official site before you go.</p>
+  <p><a href="https://oftensoft.com/">More from OftenSoft</a></p>
+</div></footer>
+<dialog id="all" aria-labelledby="all-title"><header><h2 id="all-title"></h2><button type="button" class="x" aria-label="Close">✕</button></header><div class="grid"></div></dialog>
+<dialog id="one" aria-label="Photo"><img alt=""><button type="button" class="x" aria-label="Close">✕</button><button type="button" class="go prev" aria-label="Previous photo">‹</button><button type="button" class="go next" aria-label="Next photo">›</button><p class="credit"></p></dialog>
+<noscript><p class="wrap">This page needs JavaScript to show the places.</p></noscript>
+<script src="lib/leaflet.js" defer></script>
+<script src="lib/leaflet.markercluster.js" defer></script>
+<script src="app.js?67b119cb" defer></script>
+</body>
+</html>
