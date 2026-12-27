@@ -19,16 +19,42 @@ function links(p) {
   const at = encodeURIComponent(`${p.name}, ${p.city}, CA`);
   return `<a href="https://www.google.com/maps/dir/?api=1&destination=${at}" target="_blank" rel="noopener">Directions</a>${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">Official site</a>` : ''}`;
 }
+/** Photos shown per place: 8, or in full width as many as fill whole rows. The large photo takes four cells and the last one two. */
+let wide = localStorage.getItem('wide') === '1';
+const wideFits = matchMedia('(min-width:1100px)');
+const columns = () => (!wide || !wideFits.matches ? 4 : innerWidth >= 2300 ? 10 : innerWidth >= 1700 ? 8 : 6);
+function amount(n, cols) {
+  if (cols === 4) return Math.min(n, 8);
+  for (let rows = 3; rows > 1; rows--) if (n >= cols * rows - 4) return cols * rows - 4;
+  return Math.min(n, 8);
+}
+function shots(p) {
+  const n = p.photos.length, cols = columns(), k = amount(n, cols), few = k < 8;
+  const size = (i) => (cols === 4 ? (i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw') : `${Math.round((i ? 100 : 200) / cols)}vw`);
+  return `<div class="shots${few ? ' few' : ''}"${cols > 4 && k > 8 ? ` style="--cols:${cols}"` : ''}>${p.photos.slice(0, k).map((f, i) => {
+    const last = i === k - 1;
+    return `<button type="button" data-${last ? 'all' : 'one'}="${last ? `See all ${n} photos` : i}" data-id="${p.id}"${last ? ' class="all"' : ''} aria-label="${esc(last ? `See all ${n} photos of ${p.name}` : `Photo ${i + 1} of ${p.name}`)}">${img(f, 500, '', size(i))}</button>`;
+  }).join('')}</div>`;
+}
 function card(p) {
-  const n = p.photos.length, few = n < 8;
   return `<article class="place" id="${p.id}">
   <div class="head"><div><h2>${esc(p.name)}</h2><p class="where">${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}</p><p class="desc">${esc(p.desc)}</p></div>
   <div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div></div>
-  <div class="shots${few ? ' few' : ''}">${p.photos.slice(0, 8).map((f, i, a) => {
-    const last = i === a.length - 1;
-    return `<button type="button" data-${last ? 'all' : 'one'}="${last ? `See all ${n} photos` : i}" data-id="${p.id}"${last ? ' class="all"' : ''} aria-label="${esc(last ? `See all ${n} photos of ${p.name}` : `Photo ${i + 1} of ${p.name}`)}">${img(f, 500, '', i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw')}</button>`;
-  }).join('')}</div>
+  ${shots(p)}
 </article>`;
+}
+let laidOut = '';
+/** Applies the width and redraws the photos when their number changes, keeping the place being read where it is. */
+function layOut() {
+  const now = `${wide} ${columns()}`; if (now === laidOut) return;
+  laidOut = now;
+  const reading = [...document.querySelectorAll('.place')].find((e) => e.getBoundingClientRect().bottom > 160), y = reading?.getBoundingClientRect().top;
+  document.documentElement.classList.toggle('wide', wide && wideFits.matches);
+  $('#wide').setAttribute('aria-pressed', wide);
+  for (const e of document.querySelectorAll('.place')) $('.shots', e).outerHTML = shots(byId(e.id));
+  if (reading && scrollY > $('.mast').offsetHeight) scrollBy(0, reading.getBoundingClientRect().top - y);
+  fill();
+  fitCats();
 }
 function drawMore() {
   const next = shown.slice(drawn, drawn + FEED_STEP);
@@ -45,7 +71,8 @@ function apply() {
   shown = places.filter((p) => fits(p, state)); drawn = 0;
   $('#feed').innerHTML = shown.length ? '' : '<div class="none"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : '';
-  for (const b of $('#cats').children) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
+  for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
+  fitCats();
   $('#area').value = state.area; if ($('#q').value !== state.q) $('#q').value = state.q;
   document.body.classList.toggle('mapping', state.view === 'map');
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
@@ -115,7 +142,22 @@ let from = null;
 one.addEventListener('touchstart', (e) => { from = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
 one.addEventListener('touchend', (e) => { if (from === null || visualViewport.scale > 1.05) return; const d = e.changedTouches[0].clientX - from; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); });
 
+/** Shows More when the categories do not fit on one line, and keeps the chosen one in sight. */
+function fitCats() {
+  const row = $('#cats'), more = $('#more-cats');
+  more.hidden = true; more.hidden = row.scrollWidth <= row.clientWidth + 1;
+  if (more.hidden) openCats(false);
+  const on = $('[aria-pressed=true]', row); if (!on) return;
+  const a = on.offsetLeft - row.offsetLeft, b = a + on.offsetWidth;
+  if (a < row.scrollLeft || b > row.scrollLeft + row.clientWidth) row.scrollLeft = b <= row.clientWidth ? 0 : a - 24;
+}
+function openCats(yes) { $('#all-cats').hidden = !yes; $('#more-cats').setAttribute('aria-expanded', yes); }
+$('#more-cats').onclick = () => openCats($('#all-cats').hidden);
+addEventListener('resize', fitCats);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#all-cats').hidden) { openCats(false); $('#more-cats').focus(); } });
+
 document.addEventListener('click', (e) => {
+  if (!e.target.closest('#more-cats, #all-cats') || e.target.closest('[data-cat]')) openCats(false);
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if ('all' in d) showAll(byId(d.id));
@@ -126,6 +168,8 @@ document.addEventListener('click', (e) => {
   else if ('cat' in d) change({ cat: d.cat === state.cat ? '' : d.cat });
   else if (b.id === 'clear') change({ q: '', cat: '', area: '' });
 });
+$('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1 : 0); layOut(); };
+addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
 $('#area').onchange = (e) => change({ area: e.target.value });
 $('#q').oninput = (e) => change({ q: e.target.value });
@@ -140,10 +184,11 @@ function fromAddress() {
 addEventListener('hashchange', fromAddress);
 fetch('places.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((list) => {
   places = list.map((p) => ({ ...p, text: plain([p.name, p.city, p.region, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
-  $('#cats').innerHTML = `<button type="button" data-cat="">All</button>${Object.entries(CATS).filter(([c]) => places.some((p) => p.cats.includes(c))).map(([c, t]) => `<button type="button" data-cat="${c}">${esc(t)}</button>`).join('')}`;
+  $('#all-cats').innerHTML = $('#cats').innerHTML = `<button type="button" data-cat="">All</button>${Object.entries(CATS).filter(([c]) => places.some((p) => p.cats.includes(c))).map(([c, t]) => `<button type="button" data-cat="${c}">${esc(t)}</button>`).join('')}`;
   const areas = {};
   for (const p of places) (areas[p.region] ??= new Set()).add(p.city);
   $('#area').innerHTML = `<option value="">All locations</option>${Object.entries(areas).map(([r, set]) => (set.size === 1 && set.has(r) ? `<option>${esc(r)}</option>` : `<optgroup label="${esc(r)}"><option value="${esc(r)}">All of ${esc(r)}</option>${[...set].sort().map((c) => `<option value="${esc(`${r}/${c}`)}">${esc(c)}</option>`).join('')}</optgroup>`)).join('')}`;
+  layOut();
   fromAddress();
   moreSeen.observe($('#more'));
 }).catch((e) => { console.error(e); $('#count').textContent = 'The places could not be loaded. Please reload the page.'; });

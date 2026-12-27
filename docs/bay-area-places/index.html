@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://upload.wikimedia.org">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
-<link rel="stylesheet" href="style.css?4d3f5eb5">
+<link rel="stylesheet" href="style.css?e2e7c640">
 </head>
 <body>
 <header class="mast">
@@ -36,9 +36,14 @@
   <div class="row">
     <input id="q" type="search" placeholder="Search places" aria-label="Search places" autocomplete="off" enterkeyhint="search">
     <select id="area" aria-label="Location"></select>
+    <button type="button" id="wide" aria-pressed="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M7 5 2 10l5 5M13 5l5 5-5 5M2 10h16"/></svg>Full width</button>
     <div class="views" role="group" aria-label="View"><button type="button" id="to-list" aria-pressed="true">List</button><button type="button" id="to-map" aria-pressed="false">Map</button></div>
   </div>
-  <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+  <div class="tags">
+    <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+    <button type="button" id="more-cats" aria-expanded="false" aria-controls="all-cats" hidden>More</button>
+    <div id="all-cats" role="group" aria-label="All categories" hidden></div>
+  </div>
 </div></div>
 <main>
   <section id="list" class="wrap" aria-label="Places"><p class="count" id="count" role="status"></p><div id="feed"></div><div id="more"></div></section>
@@ -54,6 +59,6 @@
 <noscript><p class="wrap">This page needs JavaScript to show the places.</p></noscript>
 <script src="lib/leaflet.js" defer></script>
 <script src="lib/leaflet.markercluster.js" defer></script>
-<script src="app.js?67b119cb" defer></script>
+<script src="app.js?1e4703f9" defer></script>
 </body>
 </html>
