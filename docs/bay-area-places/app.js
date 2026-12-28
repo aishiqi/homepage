@@ -1,6 +1,6 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
-const CATS = { s: 'Sights', w: 'Walks', f: 'Family & kids', y: 'Playgrounds', b: 'Beaches', o: 'Activities', g: 'Nature', p: 'Parks', v: 'Views', r: 'Redwoods', a: 'Animals', m: 'Museums', n: 'Towns', h: 'History', e: 'Food & wine' };
+const CATS = { s: 'Sights', w: 'Walks', f: 'Family & kids', b: 'Beaches', o: 'Activities', g: 'Nature', p: 'Parks', v: 'Views', r: 'Redwoods', a: 'Animals', m: 'Museums', n: 'Towns', h: 'History', e: 'Food & wine' };
 const FEED_STEP = 8;
 
 // Addresses. The list and map are at BASE, with the filters after #. Every place has a page at BASE + id + '/', and every photo at ?photo=code there.
@@ -156,7 +156,7 @@ function fill() { if (!viewing && state.view === 'list' && drawMore()) requestAn
 const fits = (p, s) => (!s.within || p.miles <= +s.within) && (!s.cat || p.kinds.has(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w) || (w.length > 3 && !/\s/.test(s.q.trim()) && p.tags.some((k) => kinds[k].words.some((x) => x.startsWith(w)))));
 // Playgrounds nobody has a free photo of: a plain list under the places and small dots on the map, with the Playgrounds category or a search for one.
 let grounds, groundLayer; const PLAY = /\bplay ?grounds?\b/g;
-const forPlay = (s) => s.cat === 'y' || s.cat === 'playgrounds' || (!s.cat && /\bplay ?ground/.test(plain(s.q)));
+const forPlay = (s) => s.cat === 'playgrounds' || (!s.cat && /\bplay ?ground/.test(plain(s.q)));
 function otherGrounds() {
   if (!forPlay(state)) return [];
   if (!grounds) { grounds = []; fetch('playgrounds.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((list) => { grounds = list.map(([name, lat, lon, street, city, region]) => ({ name, at: [lat, lon], city, region, addr: [street, city].filter(Boolean).join(', '), text: plain(`${name} ${street} ${city} ${region}`) })); if (forPlay(state) && !viewing) apply(); }, () => { grounds = null; }); return []; }
@@ -510,7 +510,7 @@ one.addEventListener('touchstart', (e) => { from = e.touches.length === 1 ? e.to
 one.addEventListener('touchend', (e) => { if (from === null || visualViewport.scale > 1.05) return; const d = e.changedTouches[0].clientX - from; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); });
 
 const kinds = {}; // the detailed categories: group, name
-const inGroup = (g) => Object.entries(kinds).filter(([, k]) => k.group === g && k.name !== CATS[g]);
+const inGroup = (g) => Object.entries(kinds).filter(([, k]) => k.group === g);
 const chip = (c, name, more = '') => `<button type="button" data-cat="${c}"${more}>${esc(name)}</button>`;
 /** The line of categories: right after the chosen one come its detailed ones. More lists everything. */
 function drawCats() {
@@ -597,6 +597,7 @@ function fromAddress() {
   const asLeft = viewing && drawnFor === location.hash; closeDetail();
   if (asLeft) { if (state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); } else fill(); scrollTo({ top: was?.y ?? 0, behavior: 'instant' }); return; } // still as it was left
   Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] || Object.hasOwn(kinds, s.get('cat')) ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
+  if (s.get('cat') === 'y') state.cat = 'playgrounds'; // links from the short time it was a main category
   if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
   apply();
   if (was?.map && state.view === 'map') backToMap(was.map);
