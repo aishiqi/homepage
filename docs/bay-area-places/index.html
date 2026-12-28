@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://upload.wikimedia.org">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
-<link rel="stylesheet" href="style.css?451488be">
+<link rel="stylesheet" href="style.css?283fd73a">
 </head>
 <body>
 <script>if (/[#&]view=map\b/.test(location.hash)) document.body.classList.add('mapping');</script>
@@ -51,7 +51,7 @@
 </div></div>
 <main>
   <section id="list" class="wrap" aria-label="Places"><p class="count" id="count" role="status"></p><div id="feed"></div><div id="more"></div></section>
-  <section id="mapview" aria-label="Map" hidden><div id="side"></div><div id="map"></div></section>
+  <section id="mapview" aria-label="Map" hidden><div id="side"></div><button type="button" id="fold" aria-controls="side"></button><div id="map"></div></section>
   <section id="detail" aria-label="Place" hidden></section>
 </main>
 <footer><div class="wrap">
@@ -61,10 +61,10 @@
 </div></footer>
 <p id="note" role="status" hidden></p>
 <dialog id="all" aria-labelledby="all-title"><header><h2 id="all-title"></h2><button type="button" class="x" aria-label="Close">✕</button></header><div class="grid"></div></dialog>
-<dialog id="one" aria-label="Photo"><img alt=""><button type="button" class="x" aria-label="Close">✕</button><button type="button" class="go prev" aria-label="Previous photo">‹</button><button type="button" class="go next" aria-label="Next photo">›</button><p class="credit"></p></dialog>
+<dialog id="one" aria-label="Photo" autofocus tabindex="-1"><img alt=""><div class="gone"></div><button type="button" class="x" aria-label="Close">✕</button><button type="button" class="share" title="Share" aria-label="Share this photo"></button><button type="button" class="go prev" aria-label="Previous photo">‹</button><button type="button" class="go next" aria-label="Next photo">›</button><p class="credit"></p></dialog>
 <noscript><p class="wrap">This page needs JavaScript to show the places.</p></noscript>
 <script src="lib/leaflet.js" defer></script>
 <script src="lib/leaflet.markercluster.js" defer></script>
-<script src="app.js?60b9e3f1" defer></script>
+<script src="app.js?4e7bc1a5" defer></script>
 </body>
 </html>

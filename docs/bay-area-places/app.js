@@ -3,6 +3,25 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
 const CATS = { s: 'Sights', w: 'Walks', f: 'Family & kids', b: 'Beaches', o: 'Activities', g: 'Nature', p: 'Parks', v: 'Views', r: 'Redwoods', a: 'Animals', m: 'Museums', n: 'Towns', h: 'History', e: 'Food & wine' };
 const FEED_STEP = 8;
 
+// Addresses. The list and map are at BASE, with the filters after #. Every place has a page at BASE + id + '/', and every photo at ?photo=code there.
+const BASE = new URL('.', document.currentScript.src).href, HOME = new URL(BASE).pathname;
+(document.querySelector('base') ?? document.head.appendChild(document.createElement('base'))).href = BASE; // so files are found from a place's page too
+/** A photo's code comes from its file, so links keep working when photos are added or change order. */
+const codeOf = (f) => { let h = 0x811c9dc5; for (const c of f[0]) h = Math.imul(h ^ c.codePointAt(), 0x01000193) >>> 0; return h.toString(36).padStart(7, '0'); };
+const addressOf = (p, f) => `${BASE}${p.id}/${f ? `?photo=${codeOf(f)}` : ''}`;
+/** What the address asks for: a place (or the id in an older link, after #) and perhaps a photo. */
+function asked() {
+  const p = byId(decodeURIComponent(location.pathname.slice(HOME.length)).split('/')[0]) ?? byId(location.hash.slice(1));
+  return { p, code: p && new URLSearchParams(location.search).get('photo') };
+}
+/** Phones and tablets open their own share menu. Elsewhere the link is copied. */
+async function share(p, f) {
+  const url = addressOf(p, f), title = f ? `Photo of ${p.name}` : p.name;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); note('Link copied', 2500); } catch { note(url); }
+}
+const SHARE = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 12.500V2.500M6.500 5.500 10 2l3.500 3.500M6 8.500H4.500v9h11v-9H14"/></svg>';
+
 // A photo is [path on Commons, width, height, author, license, license address].
 const photo = (p, width) => {
   const file = p[0].split('/').pop();
@@ -23,7 +42,7 @@ let here = null, meDot; // the visitor's position stays in this page
 const nearMe = () => !!here && (state.sort === 'near' || !!state.within);
 const away = (p) => (here ? `${far(p.miles)} mi away` : '');
 let noteOff;
-function note(text) { const n = $('#note'); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, 7000); }
+function note(text, ms = 7000) { const n = $('#note'); (one.open ? one : document.body).append(n); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, ms); }
 function locate() {
   return new Promise((done, fail) => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(done, fail, { timeout: 15000, maximumAge: 300000 }) : fail({ code: 2 }))).then(({ coords }) => {
     here = [coords.latitude, coords.longitude];
@@ -104,8 +123,8 @@ for (const t of ['pointerover', 'touchstart']) document.addEventListener(t, (e) 
 const where = (p) => `${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}`;
 function card(p) {
   return `<article class="place" id="${p.id}">
-  <div class="head"><div><h2><a href="#${p.id}" data-go="${p.id}">${esc(p.name)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
-  <div class="acts"><a href="#${p.id}" data-go="${p.id}" aria-label="Details of ${esc(p.name)}">Details</a><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div></div>
+  <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${esc(p.name)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
+  <div class="acts"><a href="${p.id}/" data-go="${p.id}" aria-label="Details of ${esc(p.name)}">Details</a><button type="button" data-map="${p.id}">On the map</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="Share" aria-label="Share ${esc(p.name)}">${SHARE}</button></div></div>
   ${shots(p)}
 </article>`;
 }
@@ -148,7 +167,7 @@ function apply() {
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
   const h = new URLSearchParams(Object.entries(state).filter(([k, v]) => v && !(k === 'view' && v === 'list'))).toString();
-  history.replaceState(history.state, '', h ? `#${h}` : location.pathname + location.search); drawnFor = location.hash;
+  history.replaceState(history.state, '', `${BASE}${h ? `#${h}` : ''}`); drawnFor = location.hash;
   state.view === 'map' ? drawMap() : fill();
 }
 /** Changing a filter far down the feed brings the start of the new results into view. */
@@ -157,6 +176,7 @@ function change(part) { history.replaceState(null, ''); Object.assign(state, par
 let satellite = localStorage.getItem('ground') === 'satellite';
 /** Puts the street map or the satellite pictures under a map. */
 function ground(m) {
+  m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   m.ground?.remove(); m.getContainer().classList.toggle('sky', satellite);
   const more = { maxZoom: 19, updateWhenZooming: false, keepBuffer: 3 };
   m.ground = (satellite
@@ -166,7 +186,7 @@ function ground(m) {
 /** A round photo on the map. */
 let pinned = localStorage.getItem('markers') === 'pins'; // red pins in place of round photos
 let circles = []; // all round photos in one picture: its version, columns, rows and whether there is a larger one
-const circlesFrom = (name) => { const u = new URL(`${name}.webp?${circles[0]}`, location.href); return [u, `url("${u}") 0 0 / ${circles[1] * 100}% ${circles[2] * 100}%`]; };
+const circlesFrom = (name) => { const u = new URL(`${name}.webp?${circles[0]}`, BASE); return [u, `url("${u}") 0 0 / ${circles[1] * 100}% ${circles[2] * 100}%`]; };
 /** Close up, sharp screens such as a phone's need the round photos with more pixels. They are fetched only then. */
 let fine;
 function sharpen(d) {
@@ -352,7 +372,7 @@ function drawMap() {
 function pin(id) { hint(''); const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); show(m.place, 'open'); }
 // Every place has a page of its own, at #its-id. The list or map stays as it was underneath, so Back returns to the same spot.
 let viewing = null, drawnFor = null, spot;
-const TITLE = document.title;
+const TITLE = 'Bay Area Places to Go: Sights, Walks and Family Trips'; // of the list and map, wherever the visit began
 /** Notes in the browser history where the visitor is, for when they come back. */
 function remember() {
   if (all.open || one.open) return;
@@ -365,11 +385,11 @@ function remember() {
 }
 function go(id) {
   const c = !viewing && cards.get(id); if (c && c.how === 'auto') { blur(); c.how = 'open'; size(c); mark(c); }
-  remember(); history.pushState({ inside: 1 }, '', `#${id}`); detail(byId(id));
+  remember(); history.pushState({ inside: 1 }, '', addressOf(byId(id))); detail(byId(id));
 }
-let guides, asked;
+let guides, fetched;
 /** The longer texts of the places' own pages are fetched once, when the first one opens. */
-const getGuides = () => asked ??= fetch('guides.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((g) => { guides = g; }, () => { asked = null; });
+const getGuides = () => fetched ??= fetch('guides.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((g) => { guides = g; }, () => { fetched = null; });
 function guide(p) {
   const g = guides?.[p.id]; if (!g) return '';
   const list = (title, items) => `<div><h2>${title}</h2><ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
@@ -385,10 +405,10 @@ function detail(p, y = 0) {
   el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${history.state?.inside ? 'Back' : 'All places'}</button></div></div>
   <div class="wrap"><h1 tabindex="-1">${esc(p.name)}</h1><p class="where">${where(p)}</p>${p.tags.length ? `<div class="labels" role="group" aria-label="Categories of this place">${p.tags.map((k) => `<button type="button" data-kind="${k}">${esc(kinds[k].name)}</button>`).join('')}</div>` : ''}
   <div class="lead"><div class="hero">${tile(p.photos[0], 0, 960)}</div>
-  <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || p.city, away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div><div id="spot" role="region" aria-label="Map around ${esc(p.name)}"></div></div></div>
+  <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || p.city, away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="Share" aria-label="Share ${esc(p.name)}">${SHARE}</button></div><div id="spot" role="region" aria-label="Map around ${esc(p.name)}"></div></div></div>
   <div class="guide">${guide(p)}</div>
   ${n > 1 ? `<h2>All ${n} photos</h2></div><div class="grid">${p.photos.slice(1).map((f, i) => tile(f, i + 1, 500)).join('')}</div><div class="wrap">` : ''}
-  <h2>Nearby</h2><div class="near">${near.map(({ x, d }) => `<a href="#${x.id}" data-go="${x.id}">${img(x.photos[0], 500, '')}<b>${esc(x.name)}</b><span>${esc(x.city)} · ${far(d)} mi</span></a>`).join('')}</div></div>`;
+  <h2>Nearby</h2><div class="near">${near.map(({ x, d }) => `<a href="${x.id}/" data-go="${x.id}">${img(x.photos[0], 500, '')}<b>${esc(x.name)}</b><span>${esc(x.city)} · ${far(d)} mi</span></a>`).join('')}</div></div>`;
   spot?.remove();
   spot = L.map('spot', { scrollWheelZoom: false, dragging: !matchMedia('(hover: none)').matches, zoomControl: false }).setView(p.at, 14);
   L.control.zoom({ position: 'topright' }).addTo(spot);
@@ -421,22 +441,44 @@ const all = $('#all'), one = $('#one');
 function showAll(p) {
   $('#all-title').textContent = `${p.name}: ${p.photos.length} photos`;
   $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="Photo ${i + 1} of ${esc(p.name)}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}</button>`).join('');
-  all.showModal(); all.scrollTop = 0; history.pushState({ box: 1 }, '');
+  remember(); all.showModal(); all.scrollTop = 0; history.pushState({ box: 1 }, '');
 }
 function showOne(p, i) {
   const f = p.photos[i], [path, , , by, l] = f, [lic, url] = licences[l], page = `https://commons.wikimedia.org/wiki/File:${path.split('/').pop()}`;
-  open = { p, i };
-  const pic = $('img', one); pic.src = photo(f, 500); pic.alt = `${p.name}, photo ${i + 1} of ${p.photos.length}`;
-  const big = new Image(); big.src = photo(f, innerWidth * devicePixelRatio > 1400 ? 1920 : 1280); big.onload = () => { if (open?.p === p && open.i === i) pic.src = big.src; };
-  $('.credit', one).innerHTML = `<span>${esc(p.name)}, ${i + 1} of ${p.photos.length}</span><span>Photo: <a href="${esc(page)}" target="_blank" rel="noopener">${esc(by)}</a>, ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</span>`;
-  if (!one.open) { one.showModal(); history.pushState({ box: 1 }, ''); }
+  const current = () => open?.p === p && open.i === i;
+  open = { p, i }; one.classList.remove('lost');
+  const pic = $('img', one); pic.onerror = () => { if (current() && navigator.onLine) lose(p); };
+  pic.src = photo(f, 500); pic.alt = `${p.name}, photo ${i + 1} of ${p.photos.length}`;
+  const big = new Image(); big.src = photo(f, innerWidth * devicePixelRatio > 1400 ? 1920 : 1280); big.onload = () => { if (current()) { one.classList.remove('lost'); pic.src = big.src; } };
+  $('.credit', one).innerHTML = `<span><a href="${p.id}/" data-place="${p.id}">${esc(p.name)}</a>, ${i + 1} of ${p.photos.length}</span><span>Photo: <a href="${esc(page)}" target="_blank" rel="noopener">${esc(by)}</a>, ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</span>`;
+  const at = addressOf(p, f), here = asked();
+  if (!one.open) { if (here.p !== p || here.code !== codeOf(f)) { remember(); history.pushState({ box: 1 }, '', at); } one.showModal(); } else history.replaceState(history.state, '', at);
 }
-const step = (d) => open && showOne(open.p, (open.i + d + open.p.photos.length) % open.p.photos.length);
-for (const d of [all, one]) {
-  d.addEventListener('cancel', (e) => { e.preventDefault(); history.back(); });
-  $('.x', d).onclick = () => history.back();
+/** In place of a photo that is gone from this site or from Wikimedia Commons. */
+function lose(p) {
+  open ??= { p, i: -1 }; one.classList.add('lost'); one.classList.toggle('unknown', open.i < 0);
+  $('.gone', one).innerHTML = `<h2>Photo not found</h2><p>This photo of ${esc(p.name)} may have been deleted.</p><button type="button" data-place="${p.id}">Go to ${esc(p.name)}</button>`;
+  if (open.i < 0) $('.credit', one).innerHTML = '';
+  if (!one.open) one.showModal();
 }
-addEventListener('popstate', () => { if (one.open) { one.close(); open = null; $('img', one).removeAttribute('src'); } else if (all.open) all.close(); else fromAddress(); });
+/** Closes the photo and shows the page of its place. */
+function toPlace(p) {
+  if (viewing === p) return leaveOne();
+  shut(one); shut(all); history.replaceState({ inside: history.state?.box }, '', addressOf(p)); detail(p);
+}
+/** A photo opened here is a step in the history. One opened from a shared link has nothing before it, so its place's page takes over. */
+function leaveOne() { if (history.state?.box) history.back(); else { const { p } = open; shut(one); history.replaceState(null, '', addressOf(p)); } }
+function shut(d) { if (!d.open) return false; d.close(); if (d === one) { open = null; const pic = $('img', one); pic.onerror = null; pic.removeAttribute('src'); if ($('#note').parentElement === one) document.body.append($('#note')); } return true; }
+const step = (d) => open?.i >= 0 && showOne(open.p, (open.i + d + open.p.photos.length) % open.p.photos.length);
+one.addEventListener('cancel', (e) => { e.preventDefault(); leaveOne(); }); $('.x', one).onclick = leaveOne;
+all.addEventListener('cancel', (e) => { e.preventDefault(); history.back(); }); $('.x', all).onclick = () => history.back();
+$('.share', one).innerHTML = SHARE; $('.share', one).onclick = () => open?.i >= 0 && share(open.p, open.p.photos[open.i]);
+one.addEventListener('click', (e) => { const a = e.target.closest('[data-place]'); if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); toPlace(byId(a.dataset.place)); } });
+addEventListener('popstate', () => {
+  const { p, code } = asked(), closed = !code && [shut(one), !history.state?.box && shut(all)].some(Boolean);
+  if (closed && (p ? viewing === p : !viewing && drawnFor === location.hash)) return; // what was under the photo is still there
+  fromAddress();
+});
 $('.prev', one).onclick = () => step(-1); $('.next', one).onclick = () => step(1);
 one.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
 let from = null;
@@ -483,6 +525,7 @@ document.addEventListener('click', (e) => {
   if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); go(a.dataset.go); return; }
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.share) { share(byId(d.share)); return; }
   if (d.marker) { pinned = d.marker === 'pins'; localStorage.setItem('markers', d.marker); showMarkers(); drawMap(); return; }
   if (d.ground) { satellite = d.ground === 'satellite'; localStorage.setItem('ground', d.ground); showMarkers(); ground(map); return; }
   if (d.list) { bigList = d.list === 'large'; localStorage.setItem('list-photos', d.list); showMarkers(); for (const i of document.querySelectorAll('#side img')) i.sizes = listSizes(); $('#side [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
@@ -491,17 +534,23 @@ document.addEventListener('click', (e) => {
   else if ('all' in d) showAll(byId(d.id));
   else if ('one' in d) showOne(byId(d.id), +d.one);
   else if (d.map) {
-    remember(); history.pushState(null, '', location.pathname + location.search); closeDetail(); // Back returns to the list or page this was opened from
+    remember(); history.pushState(null, '', BASE); closeDetail(); // Back returns to the list or page this was opened from
     change({ view: 'map', ...(shown.some((p) => p.id === d.map) ? {} : { q: '', cat: '', area: '', within: '' }) }); pin(d.map);
   }
-  else if (d.kind) { remember(); history.pushState(null, '', location.pathname + location.search); closeDetail(); change({ cat: d.kind, q: '', area: '', within: '' }); }
+  else if (d.kind) { remember(); history.pushState(null, '', BASE); closeDetail(); change({ cat: d.kind, q: '', area: '', within: '' }); }
   else if (b.id === 'ask') { b.classList.add('busy'); locate().then(apply, (e) => { b.classList.remove('busy'); note(e.code === 1 ? 'To show distances, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.'); }); }
-  else if (b.id === 'leave') { if (history.state?.inside) history.back(); else { remember(); history.pushState(null, '', location.pathname + location.search); fromAddress(); } }
+  else if (b.id === 'leave') { if (history.state?.inside) history.back(); else { remember(); history.pushState(null, '', BASE); fromAddress(); } }
   else if (d.pin) pin(d.pin);
   else if (d.read) go(d.read);
   else if ('cat' in d) change({ cat: d.cat === state.cat ? kinds[d.cat]?.group ?? '' : d.cat });
   else if (b.id === 'clear' || b.id === 'unfilter') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ area: '', within: '', ...(b.id === 'clear' ? { q: '', cat: '' } : {}) }); if (b.id === 'unfilter') openMenu(); }
 });
+let folded = localStorage.getItem('list-folded') === '1';
+function fold() {
+  $('#mapview').classList.toggle('folded', folded); const b = $('#fold'); b.setAttribute('aria-expanded', !folded); b.setAttribute('aria-label', folded ? 'Show the list' : 'Hide the list');
+  if (map && !viewing && state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); }
+}
+$('#fold').innerHTML = CHEVRON; $('#fold').onclick = () => { folded = !folded; localStorage.setItem('list-folded', folded ? 1 : 0); fold(); }; fold();
 $('#inview').onclick = () => { inView = !inView; localStorage.setItem('in-view', inView ? 1 : 0); showMarkers(); listInView(); };
 $('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1 : 0); layOut(); };
 function showMarkers() { $('#side').classList.toggle('big', bigList); for (const b of document.querySelectorAll('[data-list]')) b.setAttribute('aria-pressed', (b.dataset.list === 'large') === bigList); $('#inview').setAttribute('aria-checked', inView); for (const b of document.querySelectorAll('[data-ground]')) b.setAttribute('aria-pressed', (b.dataset.ground === 'satellite') === satellite); for (const b of document.querySelectorAll('[data-marker]')) b.setAttribute('aria-pressed', (b.dataset.marker === 'pins') === pinned); }
@@ -515,8 +564,13 @@ $('#q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { typi
 new ResizeObserver(() => { if (viewing) return; document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
 function fromAddress() {
-  const h = location.hash.slice(1), was = history.state, s = new URLSearchParams(h);
-  if (byId(h)) return detail(byId(h), was?.y);
+  const { p, code } = asked(), was = history.state, s = new URLSearchParams(location.hash.slice(1));
+  if (p) {
+    if (location.hash) history.replaceState(was, '', addressOf(p)); // an older link
+    if (viewing !== p || !code) detail(p, was?.y);
+    if (code) { const i = p.photos.findIndex((f) => codeOf(f) === code); if (i < 0) { open = null; lose(p); } else showOne(p, i); }
+    return;
+  }
   const asLeft = viewing && drawnFor === location.hash; closeDetail();
   if (asLeft) { if (state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); } else fill(); scrollTo({ top: was?.y ?? 0, behavior: 'instant' }); return; } // still as it was left
   Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] || Object.hasOwn(kinds, s.get('cat')) ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
