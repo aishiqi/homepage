@@ -246,10 +246,7 @@ footer { background: light-dark(#17252b, #0c0f10); color: #dbe4e7; padding-block
 
 /* Search by picture */
 #finding { position: relative; flex: 1 1 240px; min-width: 0; } #finding #q { padding-right: 46px; }
-#by-photo, #find-photos { position: absolute; right: 4px; top: 4px; width: 38px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--soft); cursor: pointer; } #by-photo svg, #find-photos svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } #by-photo[aria-pressed=true] { background: var(--red); color: #fff; }
+#by-photo { position: absolute; right: 4px; top: 4px; width: 38px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--soft); cursor: pointer; } #by-photo svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } #by-photo[aria-pressed=true] { background: var(--red); color: #fff; }
 #finding.busy #by-photo svg { animation: seek 1s ease-in-out infinite alternate; } @keyframes seek { to { opacity: .35; } } @media (prefers-reduced-motion: reduce) { #finding.busy #by-photo svg { animation: none; opacity: .5; } }
 .hit { position: relative; } .hit::after { content: ''; position: absolute; inset: 0; border: 4px solid var(--red); border-radius: inherit; pointer-events: none; } .hits { margin-top: 6px; color: var(--red); }
 @media (max-width: 720px) { #finding { flex: 1 1 0; } #by-photo { width: 34px; } #finding #q { padding-right: 38px; } }
-#find-photos[hidden] { display: none; } #finding.photos #q { padding-right: 86px; } #finding.photos #by-photo { right: 44px; }
-@media (max-width: 720px) { #finding.photos #q { padding-right: 72px; } #finding.photos #by-photo { right: 37px; } #find-photos { width: 32px; } }
-@media (max-width: 1100px) { #finding.photos #q::-webkit-search-cancel-button { display: none; } }

@@ -241,7 +241,7 @@ function apply() {
   const set = !!state.area + !!state.within; $('#filtered').textContent = set; $('#filtered').hidden = $('#unfilter').hidden = !set;
   if (state.find !== 'photos') draft = null;
   if (!typing && draft === null && $('#q').value !== state.q) $('#q').value = state.q;
-  const photos = state.find === 'photos'; $('#by-photo').setAttribute('aria-pressed', photos); $('#finding').classList.toggle('busy', searching); $('#finding').classList.toggle('photos', photos); $('#find-photos').hidden = !photos; $('#q').placeholder = tr(photos ? 'Describe a photo' : 'Search');
+  const photos = state.find === 'photos'; $('#by-photo').setAttribute('aria-pressed', photos); $('#finding').classList.toggle('busy', searching); $('#q').placeholder = tr(photos ? 'Describe a photo' : 'Search');
   document.body.classList.toggle('mapping', state.view === 'map'); fitCats();
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
@@ -677,7 +677,7 @@ $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = (
 $('#area').onchange = (e) => change({ area: e.target.value });
 $('#sort').onchange = (e) => useDistance(e.target, 'sort'); $('#within').onchange = (e) => useDistance(e.target, 'within');
 let typing = 0, draft = null; // draft: words for a photo search that has not been asked for yet
-// Places are filtered while you type. A photo search waits for Enter or its button; only emptying the box works at once.
+// Places are filtered while you type. A photo search waits for Enter; only emptying the box works at once.
 $('#q').oninput = () => {
   clearTimeout(typing); typing = 0; const q = $('#q').value;
   if (state.find) { draft = q; if (!q && state.q) { draft = null; change({ q: '' }); } return; }
@@ -685,7 +685,6 @@ $('#q').oninput = () => {
 };
 function findPhotos() { draft = null; if (hits?.failed) { hits = null; asked4 = ''; } change({ q: $('#q').value.trim() }); }
 $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && state.find) { findPhotos(); if (matchMedia('(pointer: coarse)').matches) $('#q').blur(); } });
-$('#find-photos').onclick = findPhotos;
 $('#by-photo').onclick = () => { clearTimeout(typing); typing = 0; const q = $('#q').value, on = !state.find; draft = on ? q : null; change({ find: on ? 'photos' : '', q: on ? '' : q }); $('#q').focus(); };
 new ResizeObserver(() => { if (viewing) return; document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
