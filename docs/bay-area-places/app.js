@@ -53,7 +53,7 @@ const photo = (p, width) => {
 const img = (p, width, alt, sizes) => `<img src="${photo(p, width)}"${sizes ? ` srcset="${[330, 500, 960].map((w) => `${photo(p, w)} ${w}w`).join(',')}" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
 let licences = [], places = [], shown = [], drawn = 0, map, pins, markers = {};
-const state = { q: '', cat: '', area: '', within: '', sort: '', view: 'list' };
+const state = { q: '', cat: '', area: '', within: '', sort: '', view: 'list', find: '' };
 const byId = (id) => places.find((p) => p.id === id);
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '');
 
@@ -117,7 +117,7 @@ function pattern(n, cols) {
 /** All photos of a place on pages that swipe sideways. Full pages share one pattern; what is left over is spread evenly over the last page. */
 function shots(p) {
   const n = p.photos.length, [cols, k] = pattern(n, columns());
-  const tile = (i, size) => `<button type="button" data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}">${img(p.photos[i], 500, '', size)}</button>`;
+  const tile = (i, size) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}">${img(p.photos[i], 500, '', size)}</button>`;
   const run = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i, i)).join('');
   const size = (i) => (cols === 4 ? (i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw') : `${Math.round((i ? 100 : 200) / cols)}vw`);
   const pages = [];
@@ -147,7 +147,7 @@ const kindsOf = (p) => [...p.cats].map((c) => CATS[c]).join(zh ? '、' : ', ');
 const where = (p) => `${esc(p.city === p.region ? city(p.city) : zh ? `${city(p.region)} ${city(p.city)}` : `${p.city}, ${p.region}`)} · ${kindsOf(p)}`;
 function card(p) {
   return `<article class="place" id="${p.id}">
-  <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${named(p)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
+  <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${named(p)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p>${p.hits ? `<p class="hits">${p.hits === 1 ? tr('1 matching photo, shown first') : T`${p.hits} matching photos, shown first`}</p>` : ''}</div>
   <div class="acts"><a href="${p.id}/" data-go="${p.id}" aria-label="${T`Details of ${esc(p.name)}`}">${tr('Details')}</a><button type="button" data-map="${p.id}">${tr('On the map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div></div>
   ${shots(p)}
 </article>`;
@@ -177,12 +177,36 @@ function drawMore() {
 const moreSeen = new IntersectionObserver(([e]) => { if (e.isIntersecting) fill(); }, { rootMargin: '1200px' });
 function fill() { if (!viewing && state.view === 'list' && drawMore()) requestAnimationFrame(() => { if ($('#more').getBoundingClientRect().top < innerHeight + 1200) fill(); }); }
 
+// Search by picture: the words go to a small service that compares them with every photo on the site and answers with [photo path, likeness], best first.
+const LOOKUP = 'https://swaymovkxxgzqvygfuhq.supabase.co/functions/v1/photo-search?q=';
+const NEAR = 0.03, AT_MOST = 160; // photos this much less alike than the best one are left out
+let hits = null, asked4 = ''; // the last answer: its words, the photos' ranks, whether it failed
+const byPhoto = () => state.find === 'photos' && state.q.trim().length > 1;
+/** Resolves when `hits` answers these words. Later words win over earlier ones that take longer. */
+async function lookUp(q) {
+  asked4 = q; let list = [], failed = false;
+  try { const r = await fetch(LOOKUP + encodeURIComponent(q.trim().slice(0, 200))); if (!r.ok) throw r; list = await r.json(); } catch (e) { console.error(e); failed = true; }
+  if (asked4 !== q) return false;
+  const best = list[0]?.[1]; hits = { q, failed, rank: new Map(list.filter(([, x]) => x >= best - NEAR).slice(0, AT_MOST).map(([path], i) => [path, i])) };
+  return true;
+}
+/** Puts the photos that match first, or all of them back in their own order. */
+function arrange() {
+  const rank = byPhoto() && hits?.q === state.q ? hits.rank : null;
+  for (const p of places) {
+    const own = p.own ??= p.photos, first = rank ? own.filter((f) => rank.has(f[0])).sort((a, b) => rank.get(a[0]) - rank.get(b[0])) : [];
+    if (!first.length && !p.hits) continue;
+    p.hits = first.length; p.photos = first.length ? [...first, ...own.filter((f) => !rank.has(f[0]))] : own;
+    const c = cards.get(p.id); if (c) drop(c); // it shows the photos in the old order
+  }
+  return rank;
+}
 const fits = (p, s) => (!s.within || p.miles <= +s.within) && (!s.cat || p.kinds.has(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w) || (w.length > 3 && !/\s/.test(s.q.trim()) && p.tags.some((k) => kinds[k].words.some((x) => x.startsWith(w)))));
 // Playgrounds nobody has a free photo of: a plain list under the places and small dots on the map, with the Playgrounds category or a search for one.
 let grounds, groundLayer; const PLAY = /\bplay ?grounds?\b|游乐场|遊樂場/g;
 const forPlay = (s) => s.cat === 'playgrounds' || (!s.cat && /\bplay ?ground|游乐场|遊樂場/.test(plain(s.q)));
 function otherGrounds() {
-  if (!forPlay(state)) return [];
+  if (!forPlay(state) || byPhoto()) return [];
   if (!grounds) { grounds = []; fetch('playgrounds.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((list) => { grounds = list.map(([name, lat, lon, street, town, region]) => ({ name, at: [lat, lon], city: town, region, addr: [street, town].filter(Boolean).join(', '), text: plain(`${name} ${street} ${town} ${region} ${zh ? city(town) + city(region) : ''}`) })); if (forPlay(state) && !viewing) apply(); }, () => { grounds = null; }); return []; }
   if (here) for (const g of grounds) g.miles = miles(here, g.at);
   const words = plain(state.q).replace(PLAY, ' ').split(/\s+/), list = grounds.filter((g) => (!state.within || g.miles <= +state.within) && (!state.area || state.area === g.region || state.area === `${g.region}/${g.city}`) && words.every((w) => g.text.includes(w)));
@@ -201,16 +225,22 @@ function dotGrounds(list) {
   const renderer = map.groundCanvas ??= L.canvas({ padding: .3, tolerance: 6 });
   groundLayer = L.layerGroup(list.map((g) => g.dot = L.circleMarker(g.at, { renderer, radius: 6, color: '#fff', weight: 2, fillColor: '#2c7a4b', fillOpacity: 1, bubblingMouseEvents: false }).bindPopup(() => groundCard(g), { minWidth: 180 }))).addTo(map);
 }
+const noneText = () => (byPhoto() ? (hits?.failed ? 'Photo search is not working right now. Please try again later.' : 'No photos match.') : 'No places match all of these filters.');
 function apply() {
-  shown = places.filter((p) => fits(p, state)); if (SORTS[state.sort]) shown.sort(SORTS[state.sort]); drawn = 0;
+  const rank = arrange(), searching = byPhoto() && !rank;
+  if (searching) { const { q } = state; if (asked4 !== q) lookUp(q).then((new4) => { if (!new4 || !byPhoto() || state.q !== q) return; if (viewing) drawnFor = null; else apply(); }); }
+  shown = searching ? [] : places.filter((p) => fits(p, rank ? { ...state, q: '' } : state) && (!rank || p.hits));
+  if (rank) shown.sort((a, b) => rank.get(a.photos[0][0]) - rank.get(b.photos[0][0]));
+  if (SORTS[state.sort]) shown.sort(SORTS[state.sort]); drawn = 0;
   const others = drawOthers();
-  $('#feed').innerHTML = shown.length || others.length ? '' : `<div class="none"><p>${tr('No places match all of these filters.')}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`;
-  $('#count').textContent = shown.length ? shown.length === 1 ? tr('1 place') : T`${shown.length} places` : '';
+  $('#feed').innerHTML = shown.length || others.length ? '' : searching ? `<p class="none searching">${tr('Looking through the photos…')}</p>` : `<div class="none"><p>${tr(noneText())}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`;
+  $('#count').textContent = rank && shown.length ? T`${shown.reduce((n, p) => n + p.hits, 0)} matching photos in ${shown.length} places` : shown.length ? shown.length === 1 ? tr('1 place') : T`${shown.length} places` : '';
   fillCats();
   for (const b of document.querySelectorAll('#cats [data-cat], #all-cats [data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
   $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value;
   const set = !!state.area + !!state.within; $('#filtered').textContent = set; $('#filtered').hidden = $('#unfilter').hidden = !set;
   if (!typing && $('#q').value !== state.q) $('#q').value = state.q;
+  const photos = state.find === 'photos'; $('#by-photo').setAttribute('aria-pressed', photos); $('#finding').classList.toggle('busy', searching); $('#q').placeholder = tr(photos ? 'Describe a photo' : 'Search');
   document.body.classList.toggle('mapping', state.view === 'map'); fitCats();
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
@@ -245,7 +275,7 @@ function sharpen(d) {
 function dot(p, count, alone) {
   if (pinned && count) { const d = count < 10 ? 30 : count < 50 ? 36 : 42; return L.divIcon({ html: `<span>${count}</span>`, className: 'group', iconSize: [d, d] }); }
   if (pinned) return L.divIcon({ className: 'pinned', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] });
-  const [, cols, rows] = circles, face = alone || !cols || circles[4]?.includes(p.n) ? `<img src="${photo(p.photos[0], 250)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
+  const [, cols, rows] = circles, face = alone || p.hits || !cols || circles[4]?.includes(p.n) ? `<img src="${photo(p.photos[0], 250)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
   return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: face + (count ? `<span>${count}</span>` : '') });
 }
 
@@ -437,18 +467,18 @@ function drawMap(others = otherGrounds()) {
   hint(''); map.invalidateSize();
   meDot?.remove(); meDot = nearMe() ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip(tr('You are here'))]).addTo(map) : null;
   for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
-  const now = pinned + shown.map((p) => p.id).join();
+  const now = pinned + shown.map((p) => p.id + (p.hits ? p.photos[0][0] : '')).join();
   if (now !== pinsFor) { // the same places in the same order are left alone
     pinsFor = now; pins.clearLayers(); markers = {};
     Object.assign(pins.options, pinned ? { maxClusterRadius: 3, disableClusteringAtZoom: 11 } : { maxClusterRadius: 4, disableClusteringAtZoom: 11 }); pins.clearLayers();
     pins.addLayers(shown.map((p, i) => {
       const m = markers[p.id] = made.get(p.id) ?? L.marker(p.at, { title: p.name, alt: p.name, riseOnHover: true }).on('click', () => show(p, 'open'));
-      if (m.pinned !== pinned) { m.setIcon(dot(p)); m.pinned = pinned; }
+      const look = `${pinned} ${p.hits ? p.photos[0][0] : ''}`; if (m.look !== look) { m.setIcon(dot(p)); m.look = look; }
       made.set(p.id, m); m.place = p; m.rank = i;
       return m;
     }));
   }
-  $('#side').innerHTML = (here || !shown.length ? '' : `<button type="button" id="ask">${tr('Show distance from you')}</button>`) + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '', listSizes())}<span><b>${named(p)}</b><span class="spot">${esc(city(p.city))}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${kindsOf(p)}</span></span></button>`).join('') + (others.length ? `<p class="dots">${others.length === 1 ? tr('1 more playground is a green dot on the map.') : T`${others.length} more playgrounds are green dots on the map.`}</p>` : '') + (shown.length || others.length ? '' : `<div class="none wrap"><p>${tr('No places match all of these filters.')}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`) + `<p id="nowhere" hidden>${tr('No places in this part of the map. Move or zoom out to find some.')}</p>`;
+  $('#side').innerHTML = (here || !shown.length ? '' : `<button type="button" id="ask">${tr('Show distance from you')}</button>`) + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '', listSizes())}<span><b>${named(p)}</b><span class="spot">${esc(city(p.city))}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${kindsOf(p)}</span></span></button>`).join('') + (others.length ? `<p class="dots">${others.length === 1 ? tr('1 more playground is a green dot on the map.') : T`${others.length} more playgrounds are green dots on the map.`}</p>` : '') + (shown.length || others.length ? '' : byPhoto() && hits?.q !== state.q ? `<p class="none wrap searching">${tr('Looking through the photos…')}</p>` : `<div class="none wrap"><p>${tr(noneText())}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`) + `<p id="nowhere" hidden>${tr('No places in this part of the map. Move or zoom out to find some.')}</p>`;
   $('#side').scrollTo(0, 0);
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
   if ((shown.length || others.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : (shown.length ? shown : others).map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
@@ -485,7 +515,7 @@ function detail(p, y = 0) {
   const near = places.filter((x) => x !== p).map((x) => ({ x, d: miles(p.at, x.at) })).sort((a, b) => a.d - b.d).slice(0, 8), n = p.photos.length;
   document.title = `${p.name} · ${tr('Bay Area Places to Go')}`;
   document.body.classList.add('detailing'); document.body.classList.remove('mapping');
-  const tile = (f, i, width) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}</button>`;
+  const tile = (f, i, width) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}</button>`;
   const el = $('#detail'); el.hidden = false;
   el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${tr(history.state?.inside ? 'Back' : 'All places')}</button><div class="lang" role="group" aria-label="${tr('Language')}">${[['en', 'English'], ['zh', '中文']].map(([k, x]) => `<button type="button" data-lang="${k}" lang="${k}" aria-pressed="${k === LANG}">${x}</button>`).join('')}</div></div></div>
   <div class="wrap"><h1 tabindex="-1">${named(p)}</h1><p class="where">${where(p)}</p>${p.tags.length ? `<div class="labels" role="group" aria-label="${tr('Categories of this place')}">${p.tags.map((k) => `<button type="button" data-kind="${k}">${esc(kinds[k].name)}</button>`).join('')}</div>` : ''}
@@ -525,7 +555,7 @@ let open = null; // { p, i }
 const all = $('#all'), one = $('#one');
 function showAll(p) {
   $('#all-title').textContent = T`${p.name}: ${p.photos.length} photos`;
-  $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}</button>`).join('');
+  $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}</button>`).join('');
   remember(); all.showModal(); all.scrollTop = 0; history.pushState({ box: 1 }, '');
 }
 function showOne(p, i) {
@@ -646,7 +676,9 @@ $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = (
 $('#area').onchange = (e) => change({ area: e.target.value });
 $('#sort').onchange = (e) => useDistance(e.target, 'sort'); $('#within').onchange = (e) => useDistance(e.target, 'within');
 let typing = 0;
-$('#q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { typing = 0; change({ q: $('#q').value }); }, 120); };
+$('#q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { typing = 0; change({ q: $('#q').value }); }, state.find ? 700 : 120); };
+$('#q').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !state.find) return; clearTimeout(typing); typing = 0; if (hits?.failed) { hits = null; asked4 = ''; } change({ q: $('#q').value }); });
+$('#by-photo').onclick = () => { clearTimeout(typing); typing = 0; change({ find: state.find ? '' : 'photos', q: $('#q').value }); $('#q').focus(); };
 new ResizeObserver(() => { if (viewing) return; document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
 function fromAddress() {
@@ -657,9 +689,11 @@ function fromAddress() {
     if (code) { const i = p.photos.findIndex((f) => codeOf(f) === code); if (i < 0) { open = null; lose(p); } else showOne(p, i); }
     return;
   }
+  const words = s.get('find') === 'photos' ? (s.get('q') ?? '') : ''; // wait for the answer, so the visitor returns to the same spot
+  if (words.trim().length > 1 && hits?.q !== words) { const here = location.href; lookUp(words).then((new4) => { if (new4 && location.href === here) fromAddress(); }); if (!viewing) { $('#q').value = words; $('#by-photo').setAttribute('aria-pressed', true); $('#finding').classList.add('busy'); } return; }
   const asLeft = viewing && drawnFor === location.hash; closeDetail();
   if (asLeft) { if (state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); } else fill(); scrollTo({ top: was?.y ?? 0, behavior: 'instant' }); return; } // still as it was left
-  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] || Object.hasOwn(kinds, s.get('cat')) ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
+  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] || Object.hasOwn(kinds, s.get('cat')) ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list', find: s.get('find') === 'photos' ? 'photos' : '' });
   if (s.get('cat') === 'y') state.cat = 'playgrounds'; // links from the short time it was a main category
   if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
   apply();
