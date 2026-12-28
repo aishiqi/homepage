@@ -21,7 +21,7 @@ function miles([y, x], [b, a]) { const rad = Math.PI / 180; return 7917.5 * Math
 const far = (n) => (n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString('en'));
 let here = null, meDot; // the visitor's position stays in this page
 const nearMe = () => !!here && (state.sort === 'near' || !!state.within);
-const away = (p) => (nearMe() ? `${far(p.miles)} mi away` : '');
+const away = (p) => (here ? `${far(p.miles)} mi away` : '');
 let noteOff;
 function note(text) { const n = $('#note'); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, 7000); }
 function locate() {
@@ -142,7 +142,7 @@ function apply() {
   for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
   $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value;
   const set = !!state.area + !!state.within; $('#filtered').textContent = set; $('#filtered').hidden = $('#unfilter').hidden = !set;
-  if ($('#q').value !== state.q) $('#q').value = state.q;
+  if (!typing && $('#q').value !== state.q) $('#q').value = state.q;
   document.body.classList.toggle('mapping', state.view === 'map'); fitCats();
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
@@ -153,12 +153,23 @@ function apply() {
 /** Changing a filter far down the feed brings the start of the new results into view. */
 function change(part) { history.replaceState(null, ''); Object.assign(state, part); const was = scrollY; apply(); const top = $('.mast').offsetHeight; if (state.view === 'map' || was > top) scrollTo(0, top); }
 
+let satellite = localStorage.getItem('ground') === 'satellite';
+/** Puts the street map or the satellite pictures under a map. */
+function ground(m) {
+  m.ground?.remove(); m.getContainer().classList.toggle('sky', satellite);
+  const more = { maxZoom: 19, updateWhenZooming: false, keepBuffer: 3 };
+  m.ground = (satellite
+    ? L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', { ...more, maxNativeZoom: 16, attribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>' })
+    : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { ...more, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' })).addTo(m);
+}
 /** A round photo on the map. */
 let pinned = localStorage.getItem('markers') === 'pins'; // red pins in place of round photos
-function dot(p, count) {
+let circles = []; // all round photos in one picture: its version, columns and rows
+function dot(p, count, alone) {
   if (pinned && count) { const d = count < 10 ? 30 : count < 50 ? 36 : 42; return L.divIcon({ html: `<span>${count}</span>`, className: 'group', iconSize: [d, d] }); }
   if (pinned) return L.divIcon({ className: 'pinned', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] });
-  return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: `<img src="${photo(p.photos[0], 120)}" alt="" decoding="async">${count ? `<span>${count}</span>` : ''}` });
+  const [, cols, rows] = circles, face = alone || !cols ? `<img src="${photo(p.photos[0], 120)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
+  return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: face + (count ? `<span>${count}</span>` : '') });
 }
 
 // Cards on the map. how: 'auto' comes and goes with the zoom. 'open' is the one card in focus, clicked or opened from its photo or the list: the largest size at any zoom, until another one is opened, the map is clicked or it is closed.
@@ -274,27 +285,33 @@ $('#side').addEventListener('pointerleave', () => hint(''));
 $('#side').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) hint(e.target.dataset.pin ?? ''); });
 $('#side').addEventListener('focusout', () => hint(''));
 
-let mapped = '';
+let mapped = '', pinsFor = '';
+const made = new Map(); // a marker for every place, made once
 function drawMap() {
   if (!map) {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
     L.control.zoom({ position: 'bottomright' }).addTo(map); // at the top it covered the close button of a large card
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    ground(map);
     // A group shows the photo of its best known place and a count.
-    pins = L.markerClusterGroup({ showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
+    pins = L.markerClusterGroup({ animate: matchMedia('(hover: hover)').matches, showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
     map.on('moveend resize', dealCards).on('movestart zoomstart', () => hint('')).on('click', () => { blur(); dealCards(); });
   }
   const set = shown.map((p) => p.id).sort().join() + nearMe() + state.within, sameSet = set === mapped; mapped = set;
-  Object.assign(pins.options, pinned ? { maxClusterRadius: 9, disableClusteringAtZoom: 12 } : { maxClusterRadius: 16, disableClusteringAtZoom: 13 });
-  hint(''); map.invalidateSize(); pins.clearLayers(); markers = {};
+  hint(''); map.invalidateSize();
   meDot?.remove(); meDot = nearMe() ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip('You are here')]).addTo(map) : null;
   for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
-  pins.addLayers(shown.map((p, i) => {
-    const m = markers[p.id] = L.marker(p.at, { title: p.name, alt: p.name, icon: dot(p), riseOnHover: true });
-    m.place = p; m.rank = i;
-    return m.on('click', () => show(p, 'open'));
-  }));
-  $('#side').innerHTML = shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 250, '')}<span><b>${esc(p.name)}</b><span>${esc([p.city, away(p)].filter(Boolean).join(' · '))}</span></span></button>`).join('') || '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
+  const now = pinned + shown.map((p) => p.id).join();
+  if (now !== pinsFor) { // the same places in the same order are left alone
+    pinsFor = now; pins.clearLayers(); markers = {};
+    Object.assign(pins.options, pinned ? { maxClusterRadius: 9, disableClusteringAtZoom: 12 } : { maxClusterRadius: 16, disableClusteringAtZoom: 13 }); pins.clearLayers();
+    pins.addLayers(shown.map((p, i) => {
+      const m = markers[p.id] = made.get(p.id) ?? L.marker(p.at, { title: p.name, alt: p.name, riseOnHover: true }).on('click', () => show(p, 'open'));
+      if (m.pinned !== pinned) { m.setIcon(dot(p)); m.pinned = pinned; }
+      made.set(p.id, m); m.place = p; m.rank = i;
+      return m;
+    }));
+  }
+  $('#side').innerHTML = (here || !shown.length ? '' : '<button type="button" id="ask">Show distance from you</button>') + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '')}<span><b>${esc(p.name)}</b><span class="spot">${esc(p.city)}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${[...p.cats].map((c) => CATS[c]).join(', ')}</span><span class="what">${esc(p.desc)}</span></span></button>`).join('') + (shown.length ? '' : '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>');
   $('#side').scrollTo(0, 0);
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
   if ((shown.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
@@ -334,9 +351,9 @@ function detail(p, y = 0) {
   spot?.remove();
   spot = L.map('spot', { scrollWheelZoom: false, dragging: !matchMedia('(hover: none)').matches, zoomControl: false }).setView(p.at, 14);
   L.control.zoom({ position: 'topright' }).addTo(spot);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(spot);
-  for (const { x } of near) L.marker(x.at, { icon: dot(x), title: x.name, alt: x.name, riseOnHover: true }).on('click', () => go(x.id)).addTo(spot);
-  L.marker(p.at, { icon: dot(p), title: p.name, alt: p.name, interactive: false, zIndexOffset: 5000 }).addTo(spot)._icon.classList.add('hot');
+  ground(spot);
+  for (const { x } of near) L.marker(x.at, { icon: dot(x, 0, true), title: x.name, alt: x.name, riseOnHover: true }).on('click', () => go(x.id)).addTo(spot);
+  L.marker(p.at, { icon: dot(p, 0, true), title: p.name, alt: p.name, interactive: false, zIndexOffset: 5000 }).addTo(spot)._icon.classList.add('hot');
   scrollTo({ top: y, behavior: 'instant' }); $('h1', el).focus({ preventScroll: true });
 }
 /** Takes the place's page away and shows the list or map under it again. */
@@ -411,6 +428,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.marker) { pinned = d.marker === 'pins'; localStorage.setItem('markers', d.marker); showMarkers(); drawMap(); return; }
+  if (d.ground) { satellite = d.ground === 'satellite'; localStorage.setItem('ground', d.ground); showMarkers(); ground(map); return; }
   if (d.size) { photoSize = d.size; localStorage.setItem('photo-size', photoSize); layOut(); return; }
   if (d.turn) { const row = b.parentElement.firstElementChild; row.scrollTo({ left: (Math.round(row.scrollLeft / row.clientWidth) + +d.turn) * (row.clientWidth + parseFloat(getComputedStyle(row).columnGap)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   else if ('all' in d) showAll(byId(d.id));
@@ -419,6 +437,7 @@ document.addEventListener('click', (e) => {
     remember(); history.pushState(null, '', location.pathname + location.search); closeDetail(); // Back returns to the list or page this was opened from
     change({ view: 'map', ...(shown.some((p) => p.id === d.map) ? {} : { q: '', cat: '', area: '', within: '' }) }); pin(d.map);
   }
+  else if (b.id === 'ask') { b.classList.add('busy'); locate().then(apply, (e) => { b.classList.remove('busy'); note(e.code === 1 ? 'To show distances, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.'); }); }
   else if (b.id === 'leave') { if (history.state?.inside) history.back(); else { remember(); history.pushState(null, '', location.pathname + location.search); fromAddress(); } }
   else if (d.pin) pin(d.pin);
   else if (d.read) go(d.read);
@@ -426,13 +445,14 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'clear' || b.id === 'unfilter') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ area: '', within: '', ...(b.id === 'clear' ? { q: '', cat: '' } : {}) }); if (b.id === 'unfilter') openMenu(); }
 });
 $('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1 : 0); layOut(); };
-function showMarkers() { for (const b of document.querySelectorAll('[data-marker]')) b.setAttribute('aria-pressed', (b.dataset.marker === 'pins') === pinned); }
+function showMarkers() { for (const b of document.querySelectorAll('[data-ground]')) b.setAttribute('aria-pressed', (b.dataset.ground === 'satellite') === satellite); for (const b of document.querySelectorAll('[data-marker]')) b.setAttribute('aria-pressed', (b.dataset.marker === 'pins') === pinned); }
 showMarkers();
 addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
 $('#area').onchange = (e) => change({ area: e.target.value });
 $('#sort').onchange = (e) => useDistance(e.target, 'sort'); $('#within').onchange = (e) => useDistance(e.target, 'within');
-$('#q').oninput = (e) => change({ q: e.target.value });
+let typing = 0;
+$('#q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { typing = 0; change({ q: $('#q').value }); }, 120); };
 new ResizeObserver(() => { if (viewing) return; document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
 function fromAddress() {
@@ -448,13 +468,16 @@ function fromAddress() {
   if (was?.y) scrollTo({ top: was.y, behavior: 'instant' });
 }
 fetch('data.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => {
-  licences = data.licences; const list = data.places;
-  places = list.map((p) => ({ ...p, text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
+  licences = data.licences; circles = data.circles ?? []; const list = data.places;
+  if (circles[0]) document.documentElement.style.setProperty('--circles', `url("${new URL(`circles.webp?${circles[0]}`, location.href)}") 0 0 / ${circles[1] * 100}% ${circles[2] * 100}%`);
+  places = list.map((p, n) => ({ ...p, n, text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
   $('#all-cats').innerHTML = $('#cats').innerHTML = `<button type="button" data-cat="">All</button>${Object.entries(CATS).filter(([c]) => places.some((p) => p.cats.includes(c))).map(([c, t]) => `<button type="button" data-cat="${c}">${esc(t)}</button>`).join('')}`;
   const areas = {};
   for (const p of places) (areas[p.region] ??= new Set()).add(p.city);
   $('#area').innerHTML = `<option value="">All locations</option>${Object.entries(areas).map(([r, set]) => (set.size === 1 && set.has(r) ? `<option>${esc(r)}</option>` : `<optgroup label="${esc(r)}"><option value="${esc(r)}">All of ${esc(r)}</option>${[...set].sort().map((c) => `<option value="${esc(`${r}/${c}`)}">${esc(c)}</option>`).join('')}</optgroup>`)).join('')}`;
   layOut();
   fromAddress();
+  // Visitors who already allowed their location see distances right away.
+  navigator.permissions?.query({ name: 'geolocation' }).then((x) => { if (x.state === 'granted' && !here) locate().then(() => { if (!viewing && !scrollY) apply(); }, () => {}); }, () => {});
   moreSeen.observe($('#more'));
 }).catch((e) => { console.error(e); $('#count').textContent = 'The places could not be loaded. Please reload the page.'; });
