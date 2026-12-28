@@ -71,15 +71,20 @@ button, a, input, select { touch-action: manipulation; }
 /* Full width, for large windows: the same pattern with larger photos, and more columns on very wide ones. All three rows fit in the window where they can. */
 .page[style] { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
 @media (min-width: 1100px) { .wide .wrap { max-width: none; padding-inline: 28px; } .wide .page { grid-auto-rows: clamp(52vw / var(--cols, 4), (100vh - 175px) / 3, 70vw / var(--cols, 4)); } }
-#sorting { position: relative; display: flex; align-items: center; gap: 8px; padding-left: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); white-space: nowrap; }
-#sorting svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#sort { border: 0; background: none; padding: 0 10px 0 0; min-width: 0; } #sort option { background: var(--panel); }
-#sorting:focus-within { outline: 3px solid var(--link); outline-offset: 2px; } #sort:focus-visible { outline: 0; } #sorting.busy { opacity: .55; }
+:is(#sorting, #sizing, #ranging) { position: relative; display: flex; align-items: center; gap: 8px; padding-left: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); white-space: nowrap; }
+:is(#sorting, #sizing, #ranging) svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#sort, #size, #within { border: 0; background: none; padding: 0 10px 0 0; min-width: 0; } :is(#sort, #size, #within) option { background: var(--panel); }
+:is(#sorting, #sizing, #ranging):focus-within { outline: 3px solid var(--link); outline-offset: 2px; } :is(#sort, #size, #within):focus-visible { outline: 0; } :is(#sorting, #ranging).busy { opacity: .55; }
 #note { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 1200; width: max-content; max-width: min(440px, calc(100vw - 32px)); margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); }
 #wide { display: none; flex: none; align-self: center; align-items: center; justify-content: center; width: 34px; height: 34px; margin-left: auto; padding: 0; border: 0; border-radius: 9px; background: none; }
 #wide svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #wide:hover { background: var(--hush); } #wide .in, .wide #wide .out { display: none; } .wide #wide .in { display: inline; }
 @media (min-width: 1100px) { #wide { display: flex; } #wide + .views { margin-left: 0; } html:not(.wide) #mapview { width: 100%; max-width: 1240px; margin-inline: auto; border-inline: 1px solid var(--line); } }
+/* The tools take two lines on tablets. */
+@media (min-width: 721px) and (max-width: 1099px) { .row { flex-wrap: wrap; } #q { flex-basis: 55%; } #area { flex: 1 1 30%; } .place { scroll-margin-top: 166px; } }
+/* Smaller photos: three rows (medium) or two (compact). */
+@media (min-width: 721px) { [data-size=medium] .page { grid-auto-rows: clamp(120px, 14.5vw, 190px); } [data-size=compact] .page { grid-auto-rows: clamp(92px, 11.5vw, 150px); } }
+@media (min-width: 1100px) { .wide:is([data-size=medium], [data-size=compact]) .page[style] { grid-auto-rows: calc(68vw / var(--cols)); } }
 .page.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); } .page.few button { grid-area: auto !important; }
 .strip .all { position: absolute; right: 12px; bottom: 12px; padding: 9px 16px; border-radius: 20px; background: #fff; color: #17252b; font-size: 15px; box-shadow: 0 1px 6px #0006; }
 .none { padding-block: 40px 80px; } .none button { margin-top: 14px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--red); color: #fff; }
@@ -127,9 +132,11 @@ body:has(dialog[open]) { overflow: hidden; }
 
 footer { background: light-dark(#17252b, #0c0f10); color: #dbe4e7; padding-block: 28px; font-size: 15px; } footer p + p { margin-top: 8px; } footer a { color: #fff; }
 .mapping footer { display: none; }
-#sorting, .views { flex: none; } #q { min-width: 0; } #area { min-width: 0; } @media (max-width: 1000px) { #mapview { grid-template-columns: 300px minmax(0, 1fr); } .head { grid-template-columns: minmax(0, 1fr); } }
+#sorting, #sizing, #ranging, .views { flex: none; } .mapping #sizing { display: none; } #q { min-width: 0; } #area { min-width: 0; } @media (max-width: 1000px) { #mapview { grid-template-columns: 300px minmax(0, 1fr); } .head { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
-  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #q { min-width: 0; } #sorting { order: -1; gap: 4px; padding-left: 10px; } #q { order: -2; } #sort { width: 116px; padding-right: 4px; } .views button { padding: 0 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; } #q { flex: 1 1 calc(100% - 128px); order: -4; } #area { order: -3; flex: 0 0 120px; padding: 0 2px 0 9px; font-size: 15px; }
+  #ranging { flex: 1.26 1 98px; } #sorting { flex: 1 1 78px; } :is(#ranging, #sorting) { order: -2; gap: 4px; padding: 0 2px 0 9px; } :is(#ranging, #sorting) svg { display: none; } #sort, #within { width: 100%; height: 100%; padding: 0; font-size: 15px; } .views { justify-content: center; } .views button { flex: 1; padding: 0 8px; }
+  #sizing { display: none; }
   body:not(.mapping) .bar { top: -52px; } .place { scroll-margin-top: 112px; } /* the search row scrolls away */
   .strip { margin-inline: calc(-1 * max(4vw, 16px)); } .shots { gap: 4px; border-radius: 0; } .page { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 29vw; gap: 4px; }
   .page:not(.rest) > :nth-child(1) { grid-area: span 2 / span 3; } .page:not(.rest) > :nth-child(2) { grid-column: span 2; }

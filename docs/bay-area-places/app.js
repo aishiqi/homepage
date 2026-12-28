@@ -11,14 +11,15 @@ const photo = (p, width) => {
 const img = (p, width, alt, sizes) => `<img src="${photo(p, width)}"${sizes ? ` srcset="${[330, 500, 960].map((w) => `${photo(p, w)} ${w}w`).join(',')}" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
 let licences = [], places = [], shown = [], drawn = 0, map, pins, markers = {};
-const state = { q: '', cat: '', area: '', sort: '', view: 'list' };
+const state = { q: '', cat: '', area: '', within: '', sort: '', view: 'list' };
 const byId = (id) => places.find((p) => p.id === id);
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '');
 
 // Every order starts from the hand-made one, so equal places keep it.
 const SORTS = { near: (a, b) => a.miles - b.miles, name: (a, b) => a.name.localeCompare(b.name), city: (a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name), photos: (a, b) => b.photos.length - a.photos.length };
 let here = null, meDot; // the visitor's position stays in this page
-const away = (p) => (state.sort === 'near' && here ? `${p.miles < 10 ? p.miles.toFixed(1) : Math.round(p.miles).toLocaleString('en')} mi away` : '');
+const nearMe = () => !!here && (state.sort === 'near' || !!state.within);
+const away = (p) => (nearMe() ? `${p.miles < 10 ? p.miles.toFixed(1) : Math.round(p.miles).toLocaleString('en')} mi away` : '');
 let noteOff;
 function note(text) { const n = $('#note'); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, 7000); }
 function locate() {
@@ -28,18 +29,24 @@ function locate() {
     for (const p of places) p.miles = 7917.5 * Math.asin(Math.sqrt(Math.sin(((p.at[0] - y) * rad) / 2) ** 2 + Math.cos(y * rad) * Math.cos(p.at[0] * rad) * Math.sin(((p.at[1] - x) * rad) / 2) ** 2));
   });
 }
-async function sortBy(sort) {
-  if (sort === 'near') {
-    $('#sorting').classList.add('busy');
-    try { await locate(); } catch (e) {
-      $('#sort').value = state.sort;
-      note(e.code === 1 ? 'To sort by distance, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.');
+/** Sorts by distance or keeps only places nearby. Both need to know where the visitor is. */
+const waiting = {}; // choices that wait for the position
+async function useDistance(select, key) {
+  const { value } = select, box = select.parentElement;
+  delete waiting[key]; box.classList.remove('busy');
+  if (key === 'within' ? value : value === 'near') {
+    const mine = waiting[key] = { value }; box.classList.add('busy');
+    let e; try { await locate(); } catch (x) { e = x; }
+    if (waiting[key] !== mine) return; // something else was chosen meanwhile
+    delete waiting[key]; box.classList.remove('busy');
+    if (e) {
+      select.value = state[key];
+      note(e.code === 1 ? 'To use distance, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.');
       return;
-    } finally { $('#sorting').classList.remove('busy'); }
-    if ($('#sort').value !== 'near') return; // another order was chosen meanwhile
+    }
   }
   $('#note').hidden = true;
-  change({ sort });
+  change({ [key]: value });
 }
 
 function links(p) {
@@ -48,21 +55,33 @@ function links(p) {
 }
 /** Photos shown per place: 8, or in full width as many as fill whole rows. The large photo takes four cells and the last one two. */
 let wide = localStorage.getItem('wide') !== '0';
-const wideFits = matchMedia('(min-width:1100px)');
-const columns = () => (!wide || !wideFits.matches ? 4 : innerWidth >= 2500 ? 6 : innerWidth >= 1900 ? 5 : 4);
-const amount = (n, cols) => (n >= cols * 3 - 4 ? cols * 3 - 4 : Math.min(n, 8)); // three full rows
+const wideFits = matchMedia('(min-width:1100px)'), phone = matchMedia('(max-width:720px)');
+// Photo size: large, medium, or compact with two rows instead of three. Phones have one layout.
+const SIZES = ['large', 'medium', 'compact'];
+let photoSize = SIZES.find((x) => x === localStorage.getItem('photo-size')) ?? 'large';
+function columns() {
+  if (phone.matches) return 4;
+  const full = wide && wideFits.matches;
+  if (photoSize === 'large') return !full ? 4 : innerWidth >= 2500 ? 6 : innerWidth >= 1900 ? 5 : 4;
+  return full ? (innerWidth >= 2300 ? 10 : innerWidth >= 1700 ? 8 : 6) : photoSize === 'compact' ? 6 : 4;
+}
+/** The pattern of a full page for a place with n photos: its columns and how many photos it holds. */
+function pattern(n, cols) {
+  if (photoSize === 'compact' && !phone.matches) { const c = Math.min(cols, Math.floor((n + 4) / 2)); return n < 8 ? [4, n] : [c, c * 2 - 4]; }
+  for (const rows of photoSize === 'medium' ? [3, 2] : [3]) if (cols > 4 && cols * rows - 4 > 8 && n >= cols * rows - 4) return [cols, cols * rows - 4];
+  return [4, Math.min(n, 8)];
+}
 /** All photos of a place on pages that swipe sideways. Full pages share one pattern; what is left over is spread evenly over the last page. */
-const phone = matchMedia('(max-width:720px)');
 function shots(p) {
-  const n = p.photos.length, cols = columns(), k = amount(n, cols);
+  const n = p.photos.length, [cols, k] = pattern(n, columns());
   const tile = (i, size) => `<button type="button" data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="Photo ${i + 1} of ${esc(p.name)}">${img(p.photos[i], 500, '', size)}</button>`;
   const run = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i, i)).join('');
   const size = (i) => (cols === 4 ? (i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw') : `${Math.round((i ? 100 : 200) / cols)}vw`);
   const pages = [];
   for (let at = 0; at < n; at += k) {
     const m = Math.min(k, n - at);
-    if (m === k) { pages.push(`<div class="page${k < 8 ? ' few' : ''}"${cols > 4 && k > 8 ? ` style="--cols:${cols}"` : ''}>${run(at, at + m, (x, i) => tile(x, size(i)))}</div>`); continue; }
-    const rows = phone.matches ? Math.min(4, Math.ceil(m / 2)) : Math.min(3, Math.ceil(m / (cols * 0.75)));
+    if (m === k) { pages.push(`<div class="page${k < 8 ? ' few' : ''}"${cols > 4 ? ` style="--cols:${cols}"` : ''}>${run(at, at + m, (x, i) => tile(x, size(i)))}</div>`); continue; }
+    const rows = phone.matches ? Math.min(4, Math.ceil(m / 2)) : Math.min(photoSize === 'compact' ? 2 : 3, Math.ceil(m / (cols * 0.75)));
     pages.push(`<div class="page rest">${run(0, rows, (r) => { const a = at + Math.floor((m * r) / rows), b = at + Math.floor((m * (r + 1)) / rows); return `<div>${run(a, b, (x) => tile(x, `${Math.round(100 / (b - a))}vw`))}</div>`; })}</div>`);
   }
   return `<div class="strip"><div class="shots">${pages.join('')}</div>${pages.length > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photos of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="More photos of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${pages.length}</span>` : ''}<button type="button" class="all" data-all data-id="${p.id}" aria-label="See all ${n} photos of ${esc(p.name)}">See all ${n} photos</button></div>`;
@@ -91,10 +110,11 @@ function card(p) {
 let laidOut = '';
 /** Applies the width and redraws the photos when their number changes, keeping the place being read where it is. */
 function layOut() {
-  const now = `${wide} ${columns()} ${phone.matches}`; if (now === laidOut) return;
+  const now = `${photoSize} ${wide} ${columns()} ${phone.matches}`; if (now === laidOut) return;
   laidOut = now;
   const reading = [...document.querySelectorAll('.place')].find((e) => e.getBoundingClientRect().bottom > 160), y = reading?.getBoundingClientRect().top;
   document.documentElement.classList.toggle('wide', wide && wideFits.matches);
+  document.documentElement.dataset.size = $('#size').value = photoSize;
   $('#wide').title = wide ? 'Narrower page' : 'Full width'; $('#wide').setAttribute('aria-label', $('#wide').title);
   for (const e of document.querySelectorAll('.place')) $('.strip', e).outerHTML = shots(byId(e.id));
   map?.invalidateSize();
@@ -112,14 +132,14 @@ function drawMore() {
 const moreSeen = new IntersectionObserver(([e]) => { if (e.isIntersecting) fill(); }, { rootMargin: '1200px' });
 function fill() { if (state.view === 'list' && drawMore()) requestAnimationFrame(() => { if ($('#more').getBoundingClientRect().top < innerHeight + 1200) fill(); }); }
 
-const fits = (p, s) => (!s.cat || p.cats.includes(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w));
+const fits = (p, s) => (!s.within || p.miles <= +s.within) && (!s.cat || p.cats.includes(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w));
 function apply() {
   shown = places.filter((p) => fits(p, state)); if (SORTS[state.sort]) shown.sort(SORTS[state.sort]); drawn = 0;
   $('#feed').innerHTML = shown.length ? '' : '<div class="none"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : '';
   for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
   fitCats();
-  $('#area').value = state.area; $('#sort').value = state.sort; if ($('#q').value !== state.q) $('#q').value = state.q;
+  $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value; if ($('#q').value !== state.q) $('#q').value = state.q;
   document.body.classList.toggle('mapping', state.view === 'map');
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
@@ -247,9 +267,9 @@ function drawMap() {
     pins = L.markerClusterGroup({ maxClusterRadius: 16, disableClusteringAtZoom: 13, showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
     map.on('moveend resize', dealCards).on('movestart zoomstart', () => hint('')).on('click', () => { for (const c of cards.values()) if (c.how === 'open') drop(c); });
   }
-  const set = shown.map((p) => p.id).sort().join() + (state.sort === 'near'), sameSet = set === mapped; mapped = set;
+  const set = shown.map((p) => p.id).sort().join() + nearMe() + state.within, sameSet = set === mapped; mapped = set;
   hint(''); map.invalidateSize(); pins.clearLayers(); markers = {};
-  meDot?.remove(); meDot = state.sort === 'near' ? L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip('You are here').addTo(map) : null;
+  meDot?.remove(); meDot = nearMe() ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip('You are here')]).addTo(map) : null;
   for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
   pins.addLayers(shown.map((p, i) => {
     const m = markers[p.id] = L.marker(p.at, { title: p.name, alt: p.name, icon: dot(p), riseOnHover: true });
@@ -259,7 +279,7 @@ function drawMap() {
   $('#side').innerHTML = shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 250, '')}<span><b>${esc(p.name)}</b><span>${esc([p.city, away(p)].filter(Boolean).join(' · '))}</span></span></button>`).join('') || '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   $('#side').scrollTo(0, 0);
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
-  if (shown.length && !sameSet) map.fitBounds(L.latLngBounds(state.sort === 'near' ? [here, ...shown.slice(0, 8).map((p) => p.at)] : shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
+  if ((shown.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
   dealCards();
 }
 function pin(id) { hint(''); const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); show(m.place, 'open'); }
@@ -277,7 +297,7 @@ function backToMap(m) {
   history.replaceState(null, '');
 }
 function read(id) {
-  if (!shown.some((p) => p.id === id)) Object.assign(state, { q: '', cat: '', area: '' });
+  if (!shown.some((p) => p.id === id)) Object.assign(state, { q: '', cat: '', area: '', within: '' });
   state.view = 'list'; apply();
   while (!document.getElementById(id) && drawMore());
   document.getElementById(id)?.scrollIntoView();
@@ -336,19 +356,20 @@ document.addEventListener('click', (e) => {
   else if (d.pin) pin(d.pin);
   else if (d.read) leaveMap(d.read);
   else if ('cat' in d) change({ cat: d.cat === state.cat ? '' : d.cat });
-  else if (b.id === 'clear') change({ q: '', cat: '', area: '' });
+  else if (b.id === 'clear') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ q: '', cat: '', area: '', within: '' }); }
 });
 $('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1 : 0); layOut(); };
 addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
 $('#area').onchange = (e) => change({ area: e.target.value });
-$('#sort').onchange = (e) => sortBy(e.target.value);
+$('#size').onchange = (e) => { photoSize = e.target.value; localStorage.setItem('photo-size', photoSize); layOut(); };
+$('#sort').onchange = (e) => useDistance(e.target, 'sort'); $('#within').onchange = (e) => useDistance(e.target, 'within');
 $('#q').oninput = (e) => change({ q: e.target.value });
 new ResizeObserver(([e]) => { document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
 function fromAddress() {
   const h = location.hash.slice(1), id = byId(h) && h, s = new URLSearchParams(id ? '' : h);
-  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
+  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
   if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
   const was = history.state;
   if (id ?? was?.read) return read(id || was.read);
