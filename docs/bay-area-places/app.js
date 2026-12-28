@@ -165,9 +165,10 @@ function otherGrounds() {
   return here && nearMe() ? list.sort((a, b) => a.miles - b.miles) : list;
 }
 const directions = (g) => `<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${g.at}" target="_blank" rel="noopener">Directions</a>`;
+let allGrounds = ''; const asking = () => [state.q, state.cat, state.area, state.within].join('|');
 function drawOthers() {
-  const list = otherGrounds(), box = $('#others'); box.hidden = !list.length;
-  box.innerHTML = list.length ? `<h2>${list.length} more ${list.length === 1 ? 'playground' : 'playgrounds'}</h2><p>We have no photos of these yet.</p><ul>${list.map((g) => `<li><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span><span class="acts"><button type="button" data-play="${grounds.indexOf(g)}">On the map</button>${directions(g)}</span></li>`).join('')}</ul>` : '';
+  const list = otherGrounds(), few = list.length > 90 && allGrounds !== asking() ? list.slice(0, 60) : list, box = $('#others'); box.hidden = !list.length;
+  box.innerHTML = list.length ? `<h2>${list.length} more ${list.length === 1 ? 'playground' : 'playgrounds'}</h2><p>We have no photos of these yet.</p><ul>${few.map((g) => `<li><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span><span class="acts"><button type="button" data-play="${grounds.indexOf(g)}">On the map</button>${directions(g)}</span></li>`).join('')}</ul>${few === list ? '' : `<button type="button" id="all-grounds">Show all ${list.length}</button>`}` : '';
   return list;
 }
 const groundCard = (g) => `<div class="ground"><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span>${directions(g)}</div>`;
@@ -547,6 +548,7 @@ document.addEventListener('click', (e) => {
   if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); go(a.dataset.go); return; }
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (b.id === 'all-grounds') { allGrounds = asking(); drawOthers(); return; }
   if (d.play) { const g = grounds[d.play]; remember(); history.pushState(null, '', BASE); state.view = 'map'; apply(); map.setView(g.at, 15, { animate: false }); g.dot.openPopup(); return; }
   if (d.share) { share(byId(d.share)); return; }
   if (d.marker) { pinned = d.marker === 'pins'; localStorage.setItem('markers', d.marker); showMarkers(); drawMap(); return; }
