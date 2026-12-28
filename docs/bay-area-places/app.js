@@ -139,7 +139,7 @@ function drawMap() {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-    pins = L.markerClusterGroup({ maxClusterRadius: 42, showCoverageOnHover: false, iconCreateFunction: (c) => L.divIcon({ html: `<span>${c.getChildCount()}</span>`, className: 'group', iconSize: [42, 42] }) }).addTo(map);
+    pins = L.markerClusterGroup({ maxClusterRadius: 9, disableClusteringAtZoom: 12, showCoverageOnHover: false, iconCreateFunction: (c) => { const n = c.getChildCount(), d = n < 10 ? 30 : n < 50 ? 36 : 42; return L.divIcon({ html: `<span>${n}</span>`, className: 'group', iconSize: [d, d] }); } }).addTo(map);
     map.on('popupopen popupclose', (e) => {
       const on = e.type === 'popupopen', m = e.popup._source; if (!m?.place) return;
       m._icon?.classList.toggle('on', on);
