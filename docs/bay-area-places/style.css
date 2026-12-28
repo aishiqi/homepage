@@ -117,7 +117,7 @@ button, a, input, select { touch-action: manipulation; }
 .mini .turn { width: 32px; height: 32px; margin-top: -16px; right: 7px; } .mini .turn.back { right: auto; left: 7px; } .mini .turn svg { width: 16px; height: 16px; } .mini .at { left: 8px; bottom: 8px; padding: 2px 8px; font-size: 12px; font-weight: 400; }
 .about { padding: 10px 14px 4px; } .about b { display: block; font: 700 17px/1.25 var(--round); } .about p { margin: 3px 0 0; } .about .acts { font-size: 15px; gap: 0 18px; } .about .acts > * { color: var(--link); }
 .auto .about :is(b, p:not(.acts)) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.small .about { padding: 8px 11px 9px; } .small .about b { font-size: 14px; } .small .more, .leaflet-popup:has(.small) .leaflet-popup-close-button { display: none; } .small .turn { width: 28px; height: 28px; margin-top: -14px; }
+.small .about { padding: 8px 11px 9px; } .small .about b { font-size: 14px; } .small .more, .leaflet-popup:has(.small) .leaflet-popup-close-button { display: none; } .auto .turn { display: none; } /* only the card in focus has arrows */
 .leaflet-container a.leaflet-popup-close-button { width: 28px; height: 28px; top: 7px; right: 7px; border-radius: 50%; background: #fff; color: #17252b; font: 20px/26px system-ui; box-shadow: 0 1px 5px #0006; }
 @media (prefers-color-scheme: dark) { .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.88) saturate(.7); } }
 
