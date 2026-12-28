@@ -179,7 +179,7 @@ function fill() { if (!viewing && state.view === 'list' && drawMore()) requestAn
 
 // Search by picture: the words go to a small service that compares them with every photo on the site and answers with [photo path, likeness], best first.
 const LOOKUP = 'https://swaymovkxxgzqvygfuhq.supabase.co/functions/v1/photo-search?q=';
-const NEAR = 0.03, AT_MOST = 160; // photos this much less alike than the best one are left out
+const NEAR = 0.04, AT_MOST = 160; // photos this much less alike than the best one are left out
 let hits = null, asked4 = ''; // the last answer: its words, the photos' ranks, whether it failed
 const byPhoto = () => state.find === 'photos' && state.q.trim().length > 1;
 /** Resolves when `hits` answers these words. Later words win over earlier ones that take longer. */
