@@ -49,12 +49,8 @@ function links(p) {
 /** Photos shown per place: 8, or in full width as many as fill whole rows. The large photo takes four cells and the last one two. */
 let wide = localStorage.getItem('wide') !== '0';
 const wideFits = matchMedia('(min-width:1100px)');
-const columns = () => (!wide || !wideFits.matches ? 4 : innerWidth >= 2300 ? 10 : innerWidth >= 1700 ? 8 : 6);
-function amount(n, cols) {
-  if (cols === 4) return Math.min(n, 8);
-  for (let rows = 3; rows > 1; rows--) if (n >= cols * rows - 4) return cols * rows - 4;
-  return Math.min(n, 8);
-}
+const columns = () => (!wide || !wideFits.matches ? 4 : innerWidth >= 2500 ? 6 : innerWidth >= 1900 ? 5 : 4);
+const amount = (n, cols) => (n >= cols * 3 - 4 ? cols * 3 - 4 : Math.min(n, 8)); // three full rows
 /** All photos of a place on pages that swipe sideways. Full pages share one pattern; what is left over is spread evenly over the last page. */
 const phone = matchMedia('(max-width:720px)');
 function shots(p) {
@@ -73,7 +69,7 @@ function shots(p) {
 }
 const CHEVRON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg>';
 /** Loads the photos on the next page before it is reached. */
-function ready(row, page) { for (const e of row.children[page]?.querySelectorAll('img[loading=lazy]') ?? []) e.loading = 'eager'; }
+function ready(row, page) { for (const e of row.children[page]?.querySelectorAll('img[data-src]') ?? []) { e.src = e.dataset.src; e.removeAttribute('data-src'); } for (const e of row.children[page]?.querySelectorAll('img[loading=lazy]') ?? []) e.loading = 'eager'; }
 function turned(row) {
   const strip = row.parentElement, last = row.children.length - 1, now = Math.round(row.scrollLeft / row.clientWidth);
   ready(row, now); ready(row, now + 1);
@@ -101,6 +97,7 @@ function layOut() {
   document.documentElement.classList.toggle('wide', wide && wideFits.matches);
   $('#wide').title = wide ? 'Narrower page' : 'Full width'; $('#wide').setAttribute('aria-label', $('#wide').title);
   for (const e of document.querySelectorAll('.place')) $('.strip', e).outerHTML = shots(byId(e.id));
+  map?.invalidateSize();
   if (reading && scrollY > $('.mast').offsetHeight) scrollBy(0, reading.getBoundingClientRect().top - y);
   fill();
   fitCats();
@@ -131,7 +128,114 @@ function apply() {
   state.view === 'map' ? drawMap() : fill();
 }
 /** Changing a filter far down the feed brings the start of the new results into view. */
-function change(part) { Object.assign(state, part); const top = $('.mast').offsetHeight; apply(); if (state.view === 'map' || scrollY > top) scrollTo(0, top); }
+function change(part) { history.replaceState(null, ''); Object.assign(state, part); const top = $('.mast').offsetHeight; apply(); if (state.view === 'map' || scrollY > top) scrollTo(0, top); }
+
+/** A round photo on the map. */
+function dot(p, count) { return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: `<img src="${photo(p.photos[0], 120)}" alt="" decoding="async">${count ? `<span>${count}</span>` : ''}` }); }
+
+// Cards on the map. how: 'auto' comes and goes with the zoom, 'open' was opened from its photo or the list and gives way to the next one, 'kept' was clicked and stays until it is closed.
+const cards = new Map(), closed = new Set(), CARDS_FROM = 14;
+/** Card width at this zoom: larger when closer, and never more than about half the map. */
+function cardWidth(how) {
+  const { x, y } = map.getSize(), grown = 170 + Math.max(0, map.getZoom() - CARDS_FROM) * 45;
+  return Math.round(Math.min(how === 'auto' ? grown : Math.max(250, grown), 340, x - 32, Math.max(how === 'auto' ? 160 : 230, (y / 2 - 120) / 0.66)));
+}
+const dotSize = () => (map.getZoom() < 11 ? 36 : map.getZoom() < CARDS_FROM ? 44 : 54);
+function show(p, how) {
+  if (how === 'open') for (const c of [...cards.values()]) if (c.how === 'open' && c.p !== p) drop(c);
+  let c = cards.get(p.id);
+  if (c) { if (how === 'open' && c.how === 'auto') { c.how = 'open'; size(c); mark(c); dealCards(); } return c; }
+  const box = document.createElement('div'), n = p.photos.length;
+  box.innerHTML = `<div class="strip"><div class="shots">${p.photos.map((f, i) => `<div class="slide"><img ${i ? 'data-' : ''}src="${photo(f, 500)}" alt="${esc(p.name)}, photo ${i + 1}" decoding="async"></div>`).join('')}</div>${n > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photo of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="Next photo of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${n}</span>` : ''}</div>
+  <div class="about"><b>${esc(p.name)}</b><div class="more"><p>${esc(p.addr || p.city)}</p><p class="acts"><button type="button" data-read="${p.id}" aria-label="Details of ${esc(p.name)}">Details</button>${links(p).split('</a>')[0]}</a></p></div></div>`;
+  c = { p, how, at: 0, pop: L.popup({ autoClose: false, closeOnClick: false, autoPan: how === 'open' && !history.state?.map, autoPanPadding: [16, 16], minWidth: 0, maxWidth: 400, offset: [0, 5 - dotSize() / 2] }).setLatLng(p.at).setContent(box) };
+  cards.set(p.id, c);
+  c.pop.on('remove', () => { if (cards.get(p.id) !== c) return; cards.delete(p.id); closed.add(p.id); mark(c, false); dealCards(); }); // its own close button
+  const row = $('.shots', box);
+  c.width = cardWidth(how); box.style.width = `${c.width}px`; box.className = `mini ${how}`;
+  c.pop.addTo(map);
+  const el = c.pop.getElement(), { off, on, stopPropagation: stop } = L.DomEvent;
+  // Zooming and pinching work over a card too. One finger or a sideways scroll on the photos turns them.
+  off(c.pop._contentNode, 'wheel', stop); off(el, 'touchstart', stop);
+  row.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.stopPropagation(); });
+  el.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && row.contains(e.target)) { e.stopPropagation(); turned(row); } }, { passive: true });
+  row.addEventListener('scroll', () => { if (row.clientWidth) c.at = Math.round(row.scrollLeft / row.clientWidth); }, { passive: true });
+  const keep = () => { if (c.how === 'kept' || !cards.has(p.id)) return; c.how = 'kept'; size(c); mark(c); dealCards(); };
+  el.addEventListener('click', (e) => { if (!e.target.closest('.leaflet-popup-close-button, [data-read]')) keep(); });
+  row.addEventListener('touchend', () => { if (row.scrollLeft % row.clientWidth > 8) keep(); }, { passive: true }); // swiping counts as well
+  mark(c);
+  if (how === 'open') dealCards();
+  return c;
+}
+function drop(c) { cards.delete(c.p.id); c.pop.remove(); mark(c, false); }
+/** Refits an open card without losing the photo it is on. */
+function size(c) {
+  const box = c.pop.getContent(), row = $('.shots', box), at = c.at;
+  c.width = cardWidth(c.how); box.style.width = `${c.width}px`; box.className = `mini ${c.how}`;
+  c.pop.options.offset = [0, 5 - dotSize() / 2];
+  c.pop._updateLayout(); c.pop._updatePosition(); // update() would put the content in again and lose the photo
+  row.scrollTo({ left: at * row.clientWidth, behavior: 'instant' });
+}
+/** Marks the opened place in the list. */
+function mark(c, on = c.how !== 'auto') {
+  const row = $(`#side [data-pin="${c.p.id}"]`); if (!row) return;
+  const was = row.hasAttribute('aria-current'); row.toggleAttribute('aria-current', on);
+  if (on && !was) row.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+/** Close up, opens cards for the places in sight wherever there is room, best known first. Further out, only the opened and kept ones stay. */
+function dealCards() {
+  if (!map || state.view !== 'map') return;
+  const zoom = map.getZoom(), view = map.getSize(), d = dotSize();
+  map.getContainer().style.setProperty('--dot', `${d}px`);
+  if (zoom < CARDS_FROM) closed.clear();
+  const taken = [], room = (c, w, h) => { const { x, y } = map.latLngToContainerPoint(c.at); return { l: x - w / 2, r: x + w / 2, t: y - d / 2 - 14 - h, b: y - d / 2 }; };
+  const clash = (a) => taken.some((b) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 6 && b.t < a.b + 6);
+  for (const c of cards.values()) if (c.how !== 'auto') { if (c.width !== cardWidth(c.how) || c.pop.options.offset[1] !== 5 - d / 2) size(c); taken.push(room(c.p, c.width, c.pop.getContent().offsetHeight)); }
+  const w = cardWidth('auto'), h = w * 0.66 + (w < 210 ? 42 : 112), want = new Set();
+  if (zoom >= CARDS_FROM) {
+    const open = (p) => cards.get(p.id)?.how === 'auto';
+    for (const p of [...shown.filter(open), ...shown.filter((p) => !cards.has(p.id) && !closed.has(p.id))]) {
+      const a = room(p, w, h);
+      if (a.l < 0 || a.r > view.x || a.t < 0 || a.b > view.y || clash(a)) continue;
+      taken.push(a); want.add(p);
+    }
+  }
+  for (const c of [...cards.values()]) if (c.how === 'auto') { if (!want.has(c.p)) drop(c); else if (c.width !== w || c.pop.options.offset[1] !== 5 - d / 2) size(c); }
+  for (const p of want) if (!cards.has(p.id)) show(p, 'auto');
+  for (const c of cards.values()) c.pop.getContent().classList.toggle('small', c.how === 'auto' && w < 210);
+}
+
+/** While the mouse is on a place in the list, points it out on the map: above the place, or at the edge with an arrow towards it. */
+let hinted = '';
+function hint(id) {
+  if (id === hinted) return;
+  hinted = id; $('#hint')?.remove(); for (const e of document.querySelectorAll('#map .hot')) e.classList.remove('hot');
+  const p = id && shown.find((x) => x.id === id); if (!p || !map || state.view !== 'map') return;
+  const { x: W, y: H } = map.getSize(), { x, y } = map.latLngToContainerPoint(p.at), inside = x >= 0 && x <= W && y >= 0 && y <= H, m = markers[id];
+  if (inside) (pins.getVisibleParent(m) ?? m)._icon?.classList.add('hot');
+  const c = cards.get(id); if (c && inside) { c.pop.getElement().classList.add('hot'); return; }
+  const el = document.createElement('div'); el.id = 'hint'; el.className = inside ? '' : 'far';
+  el.innerHTML = `<div>${img(p.photos[0], 500, '').replace('lazy', 'eager')}<p><b>${esc(p.name)}</b>${esc(p.addr || p.city)}</p></div><i></i>`;
+  map.getContainer().append(el);
+  const w = el.offsetWidth, h = el.offsetHeight, gap = dotSize() / 2 + 13, fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  let cx, cy, ax, ay, turn; // the middle of the card, the arrow, and where it points
+  if (inside) {
+    const above = y - gap - h >= 6;
+    cx = fit(x, w / 2 + 8, W - w / 2 - 8); cy = fit(above ? y - gap - h / 2 : y + gap + h / 2, h / 2 + 6, H - h / 2 - 6);
+    ax = fit(x, cx - w / 2 + 20, cx + w / 2 - 20); ay = above ? cy + h / 2 + 5 : cy - h / 2 - 5; turn = above ? 90 : -90;
+  } else {
+    const dx = x - W / 2, dy = y - H / 2, k = Math.min((W / 2 - w / 2 - 46) / Math.abs(dx || 1e-9), (H / 2 - h / 2 - 46) / Math.abs(dy || 1e-9));
+    cx = W / 2 + dx * k; cy = H / 2 + dy * k;
+    const ex = x - cx, ey = y - cy, j = Math.min((w / 2 + 22) / Math.abs(ex || 1e-9), (h / 2 + 22) / Math.abs(ey || 1e-9));
+    ax = cx + ex * j; ay = cy + ey * j; turn = (Math.atan2(ey, ex) * 180) / Math.PI;
+  }
+  el.style.translate = `${Math.round(cx - w / 2)}px ${Math.round(cy - h / 2)}px`;
+  $('i', el).style.cssText = `left:${ax - cx + w / 2}px;top:${ay - cy + h / 2}px;rotate:${turn}deg`;
+}
+$('#side').addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') hint(e.target.closest('[data-pin]')?.dataset.pin ?? ''); });
+$('#side').addEventListener('pointerleave', () => hint(''));
+$('#side').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) hint(e.target.dataset.pin ?? ''); });
+$('#side').addEventListener('focusout', () => hint(''));
 
 let mapped = '';
 function drawMap() {
@@ -139,28 +243,39 @@ function drawMap() {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-    pins = L.markerClusterGroup({ maxClusterRadius: 9, disableClusteringAtZoom: 12, showCoverageOnHover: false, iconCreateFunction: (c) => { const n = c.getChildCount(), d = n < 10 ? 30 : n < 50 ? 36 : 42; return L.divIcon({ html: `<span>${n}</span>`, className: 'group', iconSize: [d, d] }); } }).addTo(map);
-    map.on('popupopen popupclose', (e) => {
-      const on = e.type === 'popupopen', m = e.popup._source; if (!m?.place) return;
-      m._icon?.classList.toggle('on', on);
-      const row = $(`#side [data-pin="${m.place.id}"]`); if (!row) return;
-      row.toggleAttribute('aria-current', on); if (on) row.scrollIntoView({ block: 'nearest', inline: 'center' });
-    });
+    // A group shows the photo of its best known place and a count.
+    pins = L.markerClusterGroup({ maxClusterRadius: 16, disableClusteringAtZoom: 13, showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
+    map.on('moveend resize', dealCards).on('movestart zoomstart', () => hint('')).on('click', () => { for (const c of cards.values()) if (c.how === 'open') drop(c); });
   }
   const set = shown.map((p) => p.id).sort().join() + (state.sort === 'near'), sameSet = set === mapped; mapped = set;
-  map.invalidateSize(); pins.clearLayers(); markers = {};
+  hint(''); map.invalidateSize(); pins.clearLayers(); markers = {};
   meDot?.remove(); meDot = state.sort === 'near' ? L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip('You are here').addTo(map) : null;
-  pins.addLayers(shown.map((p) => {
-    const m = markers[p.id] = L.marker(p.at, { title: p.name, alt: p.name, icon: L.divIcon({ className: '', html: '<div class="pin" style="width:26px;height:26px"></div>', iconSize: [26, 26], iconAnchor: [13, 31], popupAnchor: [0, -28] }) });
-    m.place = p;
-    return m.bindPopup(() => `${img(p.photos[0], 500, p.name)}<div><b>${esc(p.name)}</b><br>${esc(p.addr || p.city)}<p class="acts"><button type="button" data-read="${p.id}">Photos and details</button>${links(p).split('</a>')[0]}</a></p></div>`, { maxWidth: 270, minWidth: 270, autoPanPadding: [16, 16] });
+  for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
+  pins.addLayers(shown.map((p, i) => {
+    const m = markers[p.id] = L.marker(p.at, { title: p.name, alt: p.name, icon: dot(p), riseOnHover: true });
+    m.place = p; m.rank = i;
+    return m.on('click', () => show(p, 'open'));
   }));
   $('#side').innerHTML = shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 250, '')}<span><b>${esc(p.name)}</b><span>${esc([p.city, away(p)].filter(Boolean).join(' · '))}</span></span></button>`).join('') || '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   $('#side').scrollTo(0, 0);
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
-  if (shown.length && !sameSet) map.fitBounds(L.latLngBounds(state.sort === 'near' ? [here, ...shown.slice(0, 8).map((p) => p.at)] : shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 14, animate: false });
+  if (shown.length && !sameSet) map.fitBounds(L.latLngBounds(state.sort === 'near' ? [here, ...shown.slice(0, 8).map((p) => p.at)] : shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
+  dealCards();
 }
-function pin(id) { const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); pins.zoomToShowLayer(m, () => m.openPopup()); }
+function pin(id) { hint(''); const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); show(m.place, 'open'); }
+/** Opens a place's details from the map. The map's position and cards go into the browser history, so Back returns to them. */
+function leaveMap(id) {
+  const { lat, lng } = map.getCenter();
+  history.replaceState({ map: { at: [lat, lng], zoom: map.getZoom(), y: scrollY, cards: [...cards.values()].filter((c) => c.how !== 'auto' || c.p.id === id).map((c) => [c.p.id, c.how === 'auto' ? 'open' : c.how, c.at]) } }, '');
+  history.pushState({ read: id }, '');
+  read(id);
+}
+function backToMap(m) {
+  map.setView(m.at, m.zoom, { animate: false });
+  for (const [id, how, at] of m.cards) { const p = shown.find((x) => x.id === id); if (!p) continue; const c = show(p, how); c.how = how; c.at = at; size(c); mark(c); }
+  dealCards(); scrollTo({ top: m.y, behavior: 'instant' });
+  history.replaceState(null, '');
+}
 function read(id) {
   if (!shown.some((p) => p.id === id)) Object.assign(state, { q: '', cat: '', area: '' });
   state.view = 'list'; apply();
@@ -219,7 +334,7 @@ document.addEventListener('click', (e) => {
   else if ('one' in d) showOne(byId(d.id), +d.one);
   else if (d.map) { if (!shown.some((p) => p.id === d.map)) return; change({ view: 'map' }); pin(d.map); }
   else if (d.pin) pin(d.pin);
-  else if (d.read) read(d.read);
+  else if (d.read) leaveMap(d.read);
   else if ('cat' in d) change({ cat: d.cat === state.cat ? '' : d.cat });
   else if (b.id === 'clear') change({ q: '', cat: '', area: '' });
 });
@@ -235,9 +350,11 @@ function fromAddress() {
   const h = location.hash.slice(1), id = byId(h) && h, s = new URLSearchParams(id ? '' : h);
   Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
   if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
-  id ? read(id) : apply();
+  const was = history.state;
+  if (id ?? was?.read) return read(id || was.read);
+  apply();
+  if (was?.map && state.view === 'map') backToMap(was.map);
 }
-addEventListener('hashchange', fromAddress);
 fetch('data.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => {
   licences = data.licences; const list = data.places;
   places = list.map((p) => ({ ...p, text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
