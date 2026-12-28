@@ -159,12 +159,31 @@ function drawPlace(p) {
   const secs = data.sections.map((s, i) => [s, i]).filter(([, i]) => p.menu.some((m) => m[4] === i));
   $('#detail').innerHTML = `<a class="back" href="${esc(urlOf({ ...state, r: '' }))}" data-back>← ${tr('Back to all restaurants')}</a>
   <h2>${nameOf(p)}</h2><div class="facts"><div><p class="where">${where(p)}</p><p>${esc(p.addr)}</p>${p.phone ? `<p>${esc(p.phone)}</p>` : ''}${p.hours ? `<p><b>${tr('Hours')}</b><br>${hoursOf(p.hours)}</p>` : ''}
-  <div class="acts">${p.n ? `<a href="#menu" data-jump="menu">${tr('Menu')}</a>` : ''}<a href="#reviews" data-jump="reviews">${tr('Reviews')}</a>${linksOf(p)}<button type="button" data-share>${tr('Share')}</button></div></div><div id="mini"></div></div>
+  <div class="acts">${p.n ? `<a href="#menu" data-jump="menu">${tr('Menu')}</a>` : ''}${p.visits || onGoogle(p) ? `<a href="#photos" data-jump="photos">${tr('Photos')}</a>` : ''}<a href="#reviews" data-jump="reviews">${tr('Reviews')}</a>${linksOf(p)}<button type="button" data-share>${tr('Share')}</button></div></div><div id="mini"></div></div>
+  ${p.visits ? `<h3 id="photos">${tr('Photos from visitors')}</h3><p class="small">${tr('Taken at this restaurant.')}</p><div class="visits">${p.visits.map((f, i) => `<button type="button" data-photo="@${p.id}" data-i="${i}">${img(f, 500)}<span>${esc(f[zh ? 6 : 5])}</span></button>`).join('')}</div>` : ''}
+  ${onGoogle(p) ? `<div id="google"><h3 id="${p.visits ? 'more-photos' : 'photos'}">${tr('Customer photos')}</h3><p class="small">${tr('From Google Maps. Open the photo to see more.')} <a href="https://www.google.com/intl/${zh ? 'zh-CN' : 'en'}/help/terms_maps/" target="_blank" rel="noopener">${tr('Google terms')}</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">${tr('Google privacy policy')}</a></p><div class="there"></div></div>` : ''}
   ${p.n ? `<h3 id="menu">${tr('Menu')}</h3><p class="small">${tr('Photos show the dish in general, not this restaurant’s plate.')} <a href="${esc(p.src)}" target="_blank" rel="noopener">${tr('Menu source')}</a></p><div class="jump"><input type="search" id="mq" placeholder="${esc(tr('Find in this menu'))}" aria-label="${esc(tr('Find in this menu'))}"><button type="button" id="big-menu" title="${tr('Large photos')}" aria-pressed="${look.menu === 'large'}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2" y="3.500" width="16" height="13" rx="2.500"/><circle cx="7" cy="8" r="1.500"/><path d="m3 14.500 4-3.500 3 2.500 3.500-4L18 14"/></svg><span class="word">${tr('Large photos')}</span></button><div class="cats">${secs.map(([s, i]) => `<button type="button" data-jump="sec-${i}">${esc(tr(s))}</button>`).join('')}</div></div><div class="menu">${menuHtml(p)}</div>` : `<h3>${tr('Menu')}</h3><p>${tr('This restaurant’s menu is not on the site yet.')} ${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">${tr('See its website')}</a>` : ''}</p>`}
   <h3 id="reviews">${tr('Reviews')}</h3>${p.reviews.length ? `<p class="small">${tr('From the press')}. ${tr('Summaries in our own words. Follow the link for the full review.')}</p><div class="quotes" style="margin-block:10px 22px">${p.reviews.map((r) => `<div class="quote"><b>${esc(r.source)}</b>${r.year ? ` <span class="small">${esc(r.year)}</span>` : ''}<p>${esc(r.summary)}</p>${r.dishes?.length ? `<p class="small">${tr('Recommended')}: ${r.dishes.map(esc).join(zh ? '、' : ', ')}</p>` : ''}<p><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.source)}</a></p></div>`).join('')}</div>` : ''}
   <div id="visitors"></div><p style="margin-top:14px">${tr('Read more reviews on')} <a href="https://www.google.com/maps/search/?api=1&amp;query=${query(p)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://www.yelp.com/search?find_desc=${encodeURIComponent(p.name)}&amp;find_loc=${encodeURIComponent(`${p.city}, CA`)}" target="_blank" rel="noopener">Yelp</a></p>`;
   if (window.L) { mini = L.map('mini', { scrollWheelZoom: false }).setView(p.at, 15); ground(mini); L.circleMarker(p.at, { radius: 10, color: '#fff', weight: 3, fillColor: '#a3201d', fillOpacity: 1 }).addTo(mini); }
-  visitors(p);
+  visitors(p); googlePhotos(p);
+}
+/** Photos that customers posted on Google Maps, shown by Google's own Places UI Kit: the one Google part allowed beside a map that is not Google's. Loaded when the section comes near the screen; removed if Google does not answer. */
+const onGoogle = (p) => GOOGLE_KEY && p.google;
+let google_; const googleReady = () => google_ ??= new Promise((yes, no) => {
+  window.gm_authFailure = () => { $('#google')?.remove(); no(new Error('key refused')); }; window.googleIsHere = () => google.maps.importLibrary('places').then(yes, no);
+  const s = document.createElement('script'); s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_KEY)}&v=weekly&loading=async&language=${zh ? 'zh-CN' : 'en'}&callback=googleIsHere`; s.onerror = () => { google_ = null; s.remove(); no(new Error('not reached')); }; document.head.append(s);
+});
+function googlePhotos(p) {
+  const box = $('#google'); if (!box) return;
+  const gone = (e) => { console.warn('Google photos', e); box.remove(); if (!$('#photos')) $('[data-jump="photos"]')?.remove(); };
+  new IntersectionObserver(async ([e], o) => {
+    if (!e.isIntersecting) return; o.disconnect();
+    try { await googleReady(); } catch (err) { gone(err); return; }
+    if (!box.isConnected) return;
+    const d = document.createElement('gmp-place-details'); d.innerHTML = `<gmp-place-details-place-request place="${esc(p.google)}"></gmp-place-details-place-request><gmp-place-media lightbox-preferred></gmp-place-media><gmp-place-name></gmp-place-name><gmp-place-rating></gmp-place-rating><gmp-place-attribution></gmp-place-attribution>`;
+    d.addEventListener('gmp-error', gone); $('.there', box).append(d);
+  }, { rootMargin: '300px' }).observe(box);
 }
 /** Reviews that visitors left in the open Mangrove database, for this spot on the map. */
 async function visitors(p) {
@@ -227,15 +246,17 @@ $('#q').addEventListener('keydown', (e) => {
 
 // Photos.
 const one = $('#one'); let of4, at4 = 0;
+/** The dish whose photos are open, or, for "@restaurant", the photos taken there. */
+const album = (id) => { if (id[0] !== '@') return data.dishes[id]; const p = byId(id.slice(1)); return { place: p, en: p.name, photos: p.visits }; };
 function openPhoto(id, i) { of4 = id; at4 = i; showPhoto(); if (!one.open) one.showModal(); }
 function showPhoto() {
-  const d = data.dishes[of4], f = d.photos[at4], n = d.photos.length, i = $('img', one); i.src = photo(f, 960); i.alt = d.en;
-  $('.title', one).innerHTML = `${dishName(d)} <span class="credit">${at4 + 1} / ${n}</span>`; const [lic, lu] = data.licences[f[4]];
+  const d = album(of4), f = d.photos[at4], n = d.photos.length, i = $('img', one); i.src = photo(f, 960); i.alt = d.place ? `${d.en}: ${f[5]}` : d.en;
+  $('.title', one).innerHTML = `${d.place ? `<b>${esc(d.en)}</b> <span class="zh">${esc(f[zh ? 6 : 5])}</span>` : dishName(d)} <span class="credit">${at4 + 1} / ${n}</span>`; const [lic, lu] = data.licences[f[4]];
   $('.credit:not(.title *)', one).innerHTML = `<a href="https://commons.wikimedia.org/wiki/File:${esc(f[0].split('/').pop())}" target="_blank" rel="noopener">${T`Photo by ${esc(f[3])}`}</a> · ${lu ? `<a href="${esc(lu)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}`;
-  $('.find', one).innerHTML = state.dish === of4 && !viewing ? '' : `<a href="${esc(urlOf({ dish: of4 }))}" data-dish="${of4}">${tr('Find restaurants that serve it')} (${d.n})</a>`;
+  $('.find', one).innerHTML = d.place || (state.dish === of4 && !viewing) ? '' : `<a href="${esc(urlOf({ dish: of4 }))}" data-dish="${of4}">${tr('Find restaurants that serve it')} (${d.n})</a>`;
   for (const b of $$('.go', one)) b.hidden = n < 2;
 }
-const step = (k) => { const n = data.dishes[of4].photos.length; at4 = (at4 + k + n) % n; showPhoto(); };
+const step = (k) => { const n = album(of4).photos.length; at4 = (at4 + k + n) % n; showPhoto(); };
 one.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
 
 document.addEventListener('click', async (e) => {

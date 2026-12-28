@@ -94,3 +94,7 @@ dialog { border: 0; padding: 0; margin: auto; background: #120d0c; color: #fff; 
 @media (max-width: 640px) {
   .shots { grid-auto-columns: 44%; } .large .shots { grid-auto-columns: 82%; } .large .found .line .pics img { width: 104px; height: 78px; } .facts { grid-template-columns: 1fr; } .jump { flex-wrap: wrap; } .jump input { flex: 1 1 0; font-size: 16px; } .jump .cats { flex: 1 0 100%; } .line .pics img { width: 62px; height: 50px; } .menu .lines .pics button:nth-child(n+3) { display: none; } .bar { padding-block: 10px 4px; } .reading .bar { position: static; } .reading .jump { top: 0; } .reading { --bar: 0px !important; }
 }
+#google gmp-place-details { display: block; width: 100%; max-width: 400px; margin-top: 12px; color-scheme: inherit; border-radius: 16px; --gmp-mat-color-primary: var(--link); }
+.visits { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 12px; align-items: start; } .visits button { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; } .visits img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--hush); border-radius: 14px; } .visits span { display: block; margin-top: 6px; font-size: 15px; }
+.visits button:only-child { max-width: 420px; }
+@media (max-width: 700px) { .visits { grid-template-columns: 1fr 1fr; gap: 12px; } .visits button:only-child { grid-column: 1 / -1; } }
