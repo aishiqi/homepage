@@ -239,8 +239,9 @@ function apply() {
   for (const b of document.querySelectorAll('#cats [data-cat], #all-cats [data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
   $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value;
   const set = !!state.area + !!state.within; $('#filtered').textContent = set; $('#filtered').hidden = $('#unfilter').hidden = !set;
-  if (!typing && $('#q').value !== state.q) $('#q').value = state.q;
-  const photos = state.find === 'photos'; $('#by-photo').setAttribute('aria-pressed', photos); $('#finding').classList.toggle('busy', searching); $('#q').placeholder = tr(photos ? 'Describe a photo' : 'Search');
+  if (state.find !== 'photos') draft = null;
+  if (!typing && draft === null && $('#q').value !== state.q) $('#q').value = state.q;
+  const photos = state.find === 'photos'; $('#by-photo').setAttribute('aria-pressed', photos); $('#finding').classList.toggle('busy', searching); $('#finding').classList.toggle('photos', photos); $('#find-photos').hidden = !photos; $('#q').placeholder = tr(photos ? 'Describe a photo' : 'Search');
   document.body.classList.toggle('mapping', state.view === 'map'); fitCats();
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
@@ -659,7 +660,7 @@ document.addEventListener('click', (e) => {
   else if (d.pin) pin(d.pin);
   else if (d.read) go(d.read);
   else if ('cat' in d) change({ cat: d.cat === state.cat ? kinds[d.cat]?.group ?? '' : d.cat });
-  else if (b.id === 'clear' || b.id === 'unfilter') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ area: '', within: '', ...(b.id === 'clear' ? { q: '', cat: '' } : {}) }); if (b.id === 'unfilter') openMenu(); }
+  else if (b.id === 'clear' || b.id === 'unfilter') { if (b.id === 'clear') draft = null; delete waiting.within; $('#ranging').classList.remove('busy'); change({ area: '', within: '', ...(b.id === 'clear' ? { q: '', cat: '' } : {}) }); if (b.id === 'unfilter') openMenu(); }
 });
 let folded = localStorage.getItem('list-folded') === '1';
 function fold() {
@@ -675,10 +676,17 @@ addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
 $('#area').onchange = (e) => change({ area: e.target.value });
 $('#sort').onchange = (e) => useDistance(e.target, 'sort'); $('#within').onchange = (e) => useDistance(e.target, 'within');
-let typing = 0;
-$('#q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { typing = 0; change({ q: $('#q').value }); }, state.find ? 700 : 120); };
-$('#q').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !state.find) return; clearTimeout(typing); typing = 0; if (hits?.failed) { hits = null; asked4 = ''; } change({ q: $('#q').value }); });
-$('#by-photo').onclick = () => { clearTimeout(typing); typing = 0; change({ find: state.find ? '' : 'photos', q: $('#q').value }); $('#q').focus(); };
+let typing = 0, draft = null; // draft: words for a photo search that has not been asked for yet
+// Places are filtered while you type. A photo search waits for Enter or its button; only emptying the box works at once.
+$('#q').oninput = () => {
+  clearTimeout(typing); typing = 0; const q = $('#q').value;
+  if (state.find) { draft = q; if (!q && state.q) { draft = null; change({ q: '' }); } return; }
+  typing = setTimeout(() => { typing = 0; change({ q: $('#q').value }); }, 120);
+};
+function findPhotos() { draft = null; if (hits?.failed) { hits = null; asked4 = ''; } change({ q: $('#q').value.trim() }); }
+$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && state.find) { findPhotos(); if (matchMedia('(pointer: coarse)').matches) $('#q').blur(); } });
+$('#find-photos').onclick = findPhotos;
+$('#by-photo').onclick = () => { clearTimeout(typing); typing = 0; const q = $('#q').value, on = !state.find; draft = on ? q : null; change({ find: on ? 'photos' : '', q: on ? '' : q }); $('#q').focus(); };
 new ResizeObserver(() => { if (viewing) return; document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
 function fromAddress() {
@@ -690,7 +698,7 @@ function fromAddress() {
     return;
   }
   const words = s.get('find') === 'photos' ? (s.get('q') ?? '') : ''; // wait for the answer, so the visitor returns to the same spot
-  if (words.trim().length > 1 && hits?.q !== words) { const here = location.href; lookUp(words).then((new4) => { if (new4 && location.href === here) fromAddress(); }); if (!viewing) { $('#q').value = words; $('#by-photo').setAttribute('aria-pressed', true); $('#finding').classList.add('busy'); } return; }
+  if (words.trim().length > 1 && hits?.q !== words) { const here = location.href; lookUp(words).then((new4) => { if (new4 && location.href === here) fromAddress(); }); if (!viewing) { draft = null; $('#q').value = words; $('#by-photo').setAttribute('aria-pressed', true); $('#finding').classList.add('busy'); } return; }
   const asLeft = viewing && drawnFor === location.hash; closeDetail();
   if (asLeft) { if (state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); } else fill(); scrollTo({ top: was?.y ?? 0, behavior: 'instant' }); return; } // still as it was left
   Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] || Object.hasOwn(kinds, s.get('cat')) ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list', find: s.get('find') === 'photos' ? 'photos' : '' });
