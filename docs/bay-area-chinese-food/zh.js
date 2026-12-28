@@ -3,7 +3,7 @@ const ZH_TEXTS = {
   'Bay Area Chinese Restaurants: Menus, Dishes and Map': '湾区中餐馆：菜单、菜品和地图', 'Bay Area Chinese food': '湾区中餐', 'Search a dish and see which restaurants serve it.': '搜一道菜，看看哪些餐馆有。',
   'Dish or restaurant': '菜名或餐馆', 'Top picks': '推荐', 'Nearest to me': '离我最近', 'Lowest price': '价格最低', 'Name A–Z': '名称 A–Z', List: '列表', Map: '地图', 'All areas': '整个湾区',
   'photo-note': '照片展示的是这道菜本身，并非某家餐馆的出品。照片来自维基共享资源，采用自由许可；点开可查看作者。', 'menu-note': '菜名和价格于 2026 年 12 月取自餐馆自己的网站和点餐页面，可能已有变动，请以餐馆为准。', 'Restaurant locations and map data': '餐馆位置和地图数据', contributors: '贡献者', 'More from OftenSoft': 'OftenSoft 的更多应用',
-  'View settings': '显示设置', View: '显示', Search: '搜索', Location: '地点', 'Sort by': '排序', 'Photo size': '图片大小', Standard: '标准', Large: '大图', 'Photo rows': '图片行数', 'One row': '一行', 'Two rows': '两行', 'On the map': '地图上显示', Photos: '图片', Dots: '圆点',
+  'View settings': '显示设置', View: '显示', Search: '搜索', Location: '地点', 'Sort by': '排序', 'Photos in lists': '列表图片', 'Photos in menus': '菜单图片', Small: '小图', 'Large photos': '大图', Standard: '标准', Large: '大图', 'Photo rows': '图片行数', 'One row': '一行', 'Two rows': '两行', 'On the map': '地图上显示', Photos: '图片', Dots: '圆点',
   All: '全部', 'Dim sum': '点心', Dumplings: '饺子包子', Noodles: '面食', 'Hot pot': '火锅', 'Sichuan & Hunan': '川湘菜', Cantonese: '粤菜', Taiwanese: '台湾菜', 'Northern & Shanghai': '北方和上海菜', 'Has a menu': '有菜单',
   'Dim sum & small plates': '点心小吃', 'Rice & congee': '饭和粥', 'Soups & hot pot': '汤和火锅', Drinks: '饮料', Desserts: '甜品', 'Duck & chicken': '鸡鸭', 'Beef & lamb': '牛羊肉', Pork: '猪肉', 'Fish & seafood': '海鲜', 'Tofu, eggs & vegetables': '豆腐、蛋和蔬菜', More: '其他',
   'San Francisco': '旧金山', Peninsula: '半岛', 'South Bay': '南湾', 'East Bay': '东湾', 'North Bay': '北湾', 'Santa Cruz': '圣克鲁斯',

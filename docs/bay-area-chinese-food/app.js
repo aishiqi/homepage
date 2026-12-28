@@ -9,20 +9,29 @@ const TITLE = 'Bay Area Chinese Restaurants: Menus, Dishes and Map';
 document.documentElement.lang = zh ? 'zh-CN' : 'en';
 for (const e of $$('[data-t]')) if (zh && ZH_TEXTS[e.dataset.t]) e.textContent = ZH_TEXTS[e.dataset.t];
 // View settings, kept in this browser.
-const look = Object.fromEntries(['size', 'rows', 'marks'].map((k) => [k, store.get(k) ?? '']));
+const look = Object.fromEntries(['size', 'rows', 'menu', 'marks'].map((k) => [k, store.get(k) ?? '']));
 function showLook() {
   document.body.classList.toggle('large', look.size === 'large'); document.body.classList.toggle('two', look.rows === 'two');
   for (const b of $$('[data-set]')) b.setAttribute('aria-pressed', look[b.dataset.set] === b.dataset.v);
+  $('#big-menu')?.setAttribute('aria-pressed', look.menu === 'large');
 }
 showLook(); for (const e of [$('#look-open'), $('#look-box')]) e.setAttribute('aria-label', tr('View settings')); $('#look-open').title = tr('View settings');
 function openLook(yes) { $('#look-box').hidden = !yes; $('#look-open').setAttribute('aria-expanded', yes); }
 $('#look-open').onclick = () => openLook($('#look-box').hidden);
 $('#look').addEventListener('keydown', (e) => { if (e.key === 'Escape') { openLook(false); $('#look-open').focus(); } });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#look')) openLook(false); });
-for (const b of $$('[data-set]')) b.onclick = () => {
-  const { set: k, v } = b.dataset; if (look[k] === v) return;
+for (const b of $$('[data-set]')) b.onclick = () => setLook(b.dataset.set, b.dataset.v);
+function setLook(k, v) {
+  if (look[k] === v) return;
   look[k] = v; store.set(k, v);
-  if (!data || viewing) return showLook();
+  if (data && viewing && k === 'menu') {
+    // Keep the dish being looked at where it is.
+    const edge = $('.jump')?.getBoundingClientRect().bottom, below = $$('.menu .line').filter((e) => e.getBoundingClientRect().bottom > edge + 20), at = edge < 200 && ((v && below.slice(0, 20).find((e) => $('img', e))) || below[0]), y = at && at.getBoundingClientRect().top;
+    showLook(); $('.menu') && ($('.menu').innerHTML = menuHtml(viewing, $('#mq').value));
+    if (at) scrollBy({ top: $(`.menu [data-m="${at.dataset.m}"]`).getBoundingClientRect().top - Math.max(edge + 14, Math.min(y, innerHeight / 3)), behavior: 'instant' });
+    return;
+  }
+  if (!data || viewing || k === 'menu') return showLook();
   if (state.view === 'map') { showLook(); if (k === 'marks') drawMarks(); else drawSide(); return; }
   if (k === 'marks') return showLook();
   // Draw the list again and leave the restaurant being looked at where it is.
@@ -30,7 +39,7 @@ for (const b of $$('[data-set]')) b.onclick = () => {
   showLook(); drawDish(); drawn = 0; $('#feed').innerHTML = shown.length ? '' : $('#feed').innerHTML; while (drawn < Math.min(n, shown.length)) more();
   if (at) scrollBy({ top: top(document.getElementById(at.id)) - y, behavior: 'instant' });
   again();
-};
+}
 const slim = matchMedia('(max-width: 940px)'), hint = () => { $('#q').placeholder = tr(slim.matches && document.activeElement !== $('#q') ? 'Search' : 'Dish or restaurant'); };
 hint(); slim.addEventListener('change', hint); for (const e of ['focus', 'blur']) $('#q').addEventListener(e, hint);
 for (const e of $$('.pick')) e.title = tr(e.title);
@@ -86,9 +95,10 @@ function find() {
   if (state.sort === 'price') shown.sort((a, b) => (a.low - b.low) || (a.low === Infinity) - (b.low === Infinity) || 0);
 }
 
-const lineHtml = (m, pics) => { const d = data.dishes[m[3]]; const n = d?.photos.length ? Math.min(pics, d.photos.length) : 0;
+/** One menu line with up to `pics` photos, `from` being the first one. */
+const lineHtml = (m, pics, from = 0, w = look.size ? 330 : 250, id = '') => { const d = data.dishes[m[3]]; const n = d?.photos.length ? Math.min(pics, d.photos.length) : 0;
   const [a, b] = zh && m[1] ? [m[1], m[0]] : [m[0] || m[1], m[0] ? m[1] : ''];
-  return `<div class="line"><div class="pics">${Array.from({ length: n }, (_, i) => `<button type="button" data-photo="${m[3]}" data-i="${i}" aria-label="${esc(`Photo ${i + 1}: ${d.en}`)}">${img(d.photos[i], look.size ? 330 : 250)}</button>`).join('')}</div><div class="nm">${esc(a)}${b ? `<span class="zh">${esc(b)}</span>` : ''}</div><div class="pr">${money(m[2])}</div></div>`; };
+  return `<div class="line"${id === '' ? '' : ` data-m="${id}"`}><div class="pics">${Array.from({ length: n }, (_, k) => (from + k) % d.photos.length).map((i) => `<button type="button" data-photo="${m[3]}" data-i="${i}" aria-label="${esc(`Photo ${i + 1}: ${d.en}`)}">${img(d.photos[i], w)}</button>`).join('')}</div><div class="nm">${esc(a)}${b ? `<span class="zh">${esc(b)}</span>` : ''}</div><div class="pr">${money(m[2])}</div></div>`; };
 const kindsOf = (p) => p.kinds.map((k) => tr(data.kinds.find((x) => x[0] === k)[1])).join(zh ? '、' : ', ');
 const where = (p) => [tr(p.city), kindsOf(p), p.n ? T`${p.n} dishes` : tr('Menu not available'), p.reviews.length ? (p.reviews.length === 1 ? tr('1 press review') : T`${p.reviews.length} press reviews`) : '', here ? T`${p.miles < 10 ? p.miles.toFixed(1) : Math.round(p.miles)} mi away` : ''].filter(Boolean).map(esc).join(' · ');
 const query = (p) => encodeURIComponent(`${p.name}, ${p.addr}`);
@@ -138,7 +148,11 @@ const DAYS = zh ? { Mo: '周一', Tu: '周二', We: '周三', Th: '周四', Fr: 
 const hoursOf = (h) => h.split(/;\s*/).filter((x) => x && !/unknown/.test(x)).map((x) => esc(x.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, (k) => DAYS[k]).replace(/\b(\d\d?):(\d\d)\b/g, (_, a, b) => (zh ? `${a}:${b}` : `${a % 12 || 12}${b === '00' ? '' : `:${b}`} ${a % 24 < 12 ? 'am' : 'pm'}`)).replace(/(m|\d)-(\d)/g, '$1–$2').replace(/,(?=\S)/g, ', '))).join('<br>');
 function menuHtml(p, q = '') {
   const ws = words(q), by = data.sections.map((s, i) => [s, i, p.menu.filter((m) => m[4] === i && hit(m.text, ws))]).filter((x) => x[2].length);
-  return by.map(([s, i, ms]) => `<div class="sec" id="sec-${i}"><h4>${esc(tr(s))}</h4><div class="lines">${ms.map((m) => lineHtml(m, 3)).join('')}</div></div>`).join('') || `<p class="none">${tr('No dish on this menu matches.')}</p>`;
+  // Lines of the same dish start with different photos, so they do not all look alike. Large photos come first in a section, then the lines without any.
+  const seen = {}, big = look.menu === 'large', has = (m) => data.dishes[m[3]]?.photos.length;
+  const row = (m) => { const k = seen[m[3]] = (seen[m[3]] ?? -1) + 1; return lineHtml(m, big ? 4 : 3, k, big ? 500 : 250, p.menu.indexOf(m)); };
+  return by.map(([s, i, ms]) => { const pic = big ? ms.filter(has) : [], rest = big ? ms.filter((m) => !has(m)) : ms;
+    return `<div class="sec" id="sec-${i}"><h4>${esc(tr(s))}</h4>${pic.length ? `<div class="cards">${pic.map(row).join('')}</div>` : ''}${rest.length ? `<div class="lines">${rest.map(row).join('')}</div>` : ''}</div>`; }).join('') || `<p class="none">${tr('No dish on this menu matches.')}</p>`;
 }
 function drawPlace(p) {
   document.title = `${p.name} · ${tr('Bay Area Chinese food')}`;
@@ -146,7 +160,7 @@ function drawPlace(p) {
   $('#detail').innerHTML = `<a class="back" href="${esc(urlOf({ ...state, r: '' }))}" data-back>← ${tr('Back to all restaurants')}</a>
   <h2>${nameOf(p)}</h2><div class="facts"><div><p class="where">${where(p)}</p><p>${esc(p.addr)}</p>${p.phone ? `<p>${esc(p.phone)}</p>` : ''}${p.hours ? `<p><b>${tr('Hours')}</b><br>${hoursOf(p.hours)}</p>` : ''}
   <div class="acts">${p.n ? `<a href="#menu" data-jump="menu">${tr('Menu')}</a>` : ''}<a href="#reviews" data-jump="reviews">${tr('Reviews')}</a>${linksOf(p)}<button type="button" data-share>${tr('Share')}</button></div></div><div id="mini"></div></div>
-  ${p.n ? `<h3 id="menu">${tr('Menu')}</h3><p class="small">${tr('Photos show the dish in general, not this restaurant’s plate.')} <a href="${esc(p.src)}" target="_blank" rel="noopener">${tr('Menu source')}</a></p><div class="jump"><input type="search" id="mq" placeholder="${esc(tr('Find in this menu'))}" aria-label="${esc(tr('Find in this menu'))}"><div class="cats">${secs.map(([s, i]) => `<button type="button" data-jump="sec-${i}">${esc(tr(s))}</button>`).join('')}</div></div><div class="menu">${menuHtml(p)}</div>` : `<h3>${tr('Menu')}</h3><p>${tr('This restaurant’s menu is not on the site yet.')} ${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">${tr('See its website')}</a>` : ''}</p>`}
+  ${p.n ? `<h3 id="menu">${tr('Menu')}</h3><p class="small">${tr('Photos show the dish in general, not this restaurant’s plate.')} <a href="${esc(p.src)}" target="_blank" rel="noopener">${tr('Menu source')}</a></p><div class="jump"><input type="search" id="mq" placeholder="${esc(tr('Find in this menu'))}" aria-label="${esc(tr('Find in this menu'))}"><button type="button" id="big-menu" title="${tr('Large photos')}" aria-pressed="${look.menu === 'large'}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2" y="3.500" width="16" height="13" rx="2.500"/><circle cx="7" cy="8" r="1.500"/><path d="m3 14.500 4-3.500 3 2.500 3.500-4L18 14"/></svg><span class="word">${tr('Large photos')}</span></button><div class="cats">${secs.map(([s, i]) => `<button type="button" data-jump="sec-${i}">${esc(tr(s))}</button>`).join('')}</div></div><div class="menu">${menuHtml(p)}</div>` : `<h3>${tr('Menu')}</h3><p>${tr('This restaurant’s menu is not on the site yet.')} ${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">${tr('See its website')}</a>` : ''}</p>`}
   <h3 id="reviews">${tr('Reviews')}</h3>${p.reviews.length ? `<p class="small">${tr('From the press')}. ${tr('Summaries in our own words. Follow the link for the full review.')}</p><div class="quotes" style="margin-block:10px 22px">${p.reviews.map((r) => `<div class="quote"><b>${esc(r.source)}</b>${r.year ? ` <span class="small">${esc(r.year)}</span>` : ''}<p>${esc(r.summary)}</p>${r.dishes?.length ? `<p class="small">${tr('Recommended')}: ${r.dishes.map(esc).join(zh ? '、' : ', ')}</p>` : ''}<p><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.source)}</a></p></div>`).join('')}</div>` : ''}
   <div id="visitors"></div><p style="margin-top:14px">${tr('Read more reviews on')} <a href="https://www.google.com/maps/search/?api=1&amp;query=${query(p)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://www.yelp.com/search?find_desc=${encodeURIComponent(p.name)}&amp;find_loc=${encodeURIComponent(`${p.city}, CA`)}" target="_blank" rel="noopener">Yelp</a></p>`;
   if (window.L) { mini = L.map('mini', { scrollWheelZoom: false }).setView(p.at, 15); ground(mini); L.circleMarker(p.at, { radius: 10, color: '#fff', weight: 3, fillColor: '#a3201d', fillOpacity: 1 }).addTo(mini); }
@@ -227,6 +241,7 @@ one.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') step(-1); if
 document.addEventListener('click', async (e) => {
   if (e.target === one) { one.close(); return; }
   if (!e.target.closest('#finding')) hideIdeas();
+  if (e.target.closest('#big-menu')) { setLook('menu', look.menu ? '' : 'large'); return; }
   const b = e.target.closest('[data-go], [data-dish], [data-photo], [data-map], [data-open], [data-clear], [data-back], [data-jump], [data-share], [data-spot], [data-kind], [data-home], [data-step], [data-close]');
   if (!b || !data || ((e.metaKey || e.ctrlKey || e.shiftKey) && b.href)) return;
   e.preventDefault(); const s = b.dataset;
