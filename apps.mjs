@@ -417,6 +417,7 @@ export const apps = [
   },
   {
     slug: 'bay-area-places',
+    companion: 'the iPhone and iPad app of the same name',
     ownPage: true, // docs/bay-area-places/ is the site itself, copied from the BayAreaPlaceToGo project
     search: { title: 'Bay Area Places to Go', text: 'Sights, walks, beaches, redwoods and family days out around San Francisco Bay, with real photos and a map.', category: 'TravelApplication' },
     name: 'Bay Area Places',

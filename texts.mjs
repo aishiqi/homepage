@@ -1,5 +1,17 @@
 // The support pages and privacy policies, by app. The texts are HTML. Change the date of a policy with its text.
 export const privacy = {
+  'bay-area-places': {
+    date: '28 December 2026',
+    parts: [
+      ['In short', 'There is no account, no advertising and no tracking. Your location stays on your device. The words you search photos with are sent to our server, without your name or anything else that says who you are.'],
+      ['Your location', 'Only if you allow it, your location is used to show you on the map and to work out how far away places are. This happens on your device. We do not receive it.'],
+      ['Photo search', 'When you search by what is in the photos, your words go to our server, which runs at Supabase. Words it has not seen before are passed to Google’s Gemini API, which turns them into numbers that can be compared with the photos. We keep the words, those numbers and the time the words were first searched, so that the same search is quick the next time. We do not keep who searched with them. Please do not type private details there. The normal text search works on your device and sends nothing.'],
+      ['What is loaded from elsewhere', 'Photos come from Wikimedia Commons, and small copies and the list of places from oftensoft.com, which is hosted by GitHub. The map comes from Apple in the app, and from map providers such as OpenStreetMap on the website. As with every download, these services can see your IP address, and map services can see which area you look at. Their own privacy policies apply.'],
+      ['Links', 'Links to directions, Google Maps, official websites and photo pages open that service only when you tap them.'],
+      ['What is saved', 'Your settings, such as language and photo size, and copies of photos you have seen are saved on your device. Deleting the app, or the website’s data in your browser, deletes them.'],
+      ['Changes and questions', 'Changes to this policy are posted here with a new date. For questions, see the <a href="../support/">support page</a>.'],
+    ],
+  },
   'caller-directory': {
     date: '23 December 2026',
     parts: [
@@ -32,6 +44,15 @@ export const privacy = {
 };
 
 export const support = {
+  'bay-area-places': [
+    ['How do I search by what is in the photos?', 'Tap the picture icon in the search box, type what you want to see, such as “lighthouse”, and press Return. It needs a connection.'],
+    ['How do I see what is near me?', 'Open the map and tap the arrow button, or choose a distance under Filter. Allow the location when you are asked. If you said no before, you can change it in your device’s settings.'],
+    ['A photo stays blurred for a moment', 'A small copy is shown first, and the sharp photo follows from Wikimedia Commons. After fast scrolling this can take some seconds.'],
+    ['How do I change the language?', 'Open View and choose English or 中文.'],
+    ['Who took the photos?', 'Open a photo to see its author and license, with a link to its page on Wikimedia Commons.'],
+    ['Hours, tickets and closures', 'They change, and the texts here can be out of date. Check the official website of a place before you go.'],
+    ['Something is wrong, or one of the photos is yours', 'Write on <a href="https://github.com/aishiqi/homepage/issues">GitHub</a>, and say that it is about Bay Area Places. Posts there are public, so leave out private details.'],
+  ],
   'caller-directory': [
     ['No names appear on calls', 'Open the app’s Settings tab and tap “Open phone call settings”. Switch on Caller Directory there. Then check in the Directory tab that the group you want is switched on. After the first start or a change, iOS can need a moment to load the names.'],
     ['A call shows only a number', 'The number is not in a group that is switched on. The lists do not have every business, and many companies call from numbers they do not publish. You can add the number yourself.'],
