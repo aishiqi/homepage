@@ -361,13 +361,49 @@ $('#side').addEventListener('pointerleave', () => hint(''));
 $('#side').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) hint(e.target.dataset.pin ?? ''); });
 $('#side').addEventListener('focusout', () => hint(''));
 
+/** One finger zoom: tap, then hold the second tap and move down to zoom in or up to zoom out, around the tapped point. Without moving it is the usual double tap. */
+function tapZoom(m) {
+  const el = m.getContainer(), at = (t) => m.mouseEventToContainerPoint(t); let down = null, tap = null, z = null, frame = 0;
+  const free = (e) => !e.target.closest('.dot, .group, .pinned, .leaflet-popup, .leaflet-control, a, button');
+  const draw = () => { m._move(z.center, z.zoom, { pinch: true, round: false }); };
+  const end = () => {
+    if (!z) return; const { from, zoom, center, moved, base } = z; z = null; cancelAnimationFrame(frame);
+    if (!moved) return m.setZoomAround(from, base + 1);
+    const to = m._limitZoom(zoom), c = centerFor(from, center, zoom, to);
+    m.options.zoomAnimation ? m._animateZoom(c, to, true, m.options.zoomSnap) : m._resetView(c, to);
+  };
+  const centerFor = (from, center, zoom, to) => { // keeps the tapped point where it is
+    const off = from.subtract(m.getSize().divideBy(2)), spot = m.unproject(m.project(center, zoom).add(off), zoom);
+    return m.unproject(m.project(spot, to).subtract(off), to);
+  };
+  el.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    if (e.touches.length > 1 || !free(e)) { tap = down = null; end(); return; }
+    if (tap && e.timeStamp - tap.time < 300 && Math.hypot(t.clientX - tap.x, t.clientY - tap.y) < 40 && !m._animatingZoom) {
+      tap = down = null; e.preventDefault(); e.stopPropagation(); m._stop();
+      z = { y: t.clientY, from: at(t), base: m.getZoom(), zoom: m.getZoom(), start: m.getCenter(), center: m.getCenter(), moved: false };
+    } else down = { x: t.clientX, y: t.clientY, time: e.timeStamp };
+  }, { capture: true, passive: false });
+  el.addEventListener('touchmove', (e) => {
+    if (!z) return; e.preventDefault(); e.stopPropagation();
+    const dy = e.touches[0].clientY - z.y; if (!z.moved && Math.abs(dy) < 6) return;
+    if (!z.moved) { z.moved = true; m._moveStart(true, false); }
+    z.zoom = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), z.base + dy / 90)); z.center = centerFor(z.from, z.start, z.base, z.zoom);
+    cancelAnimationFrame(frame); frame = requestAnimationFrame(draw);
+  }, { capture: true, passive: false });
+  el.addEventListener('touchend', (e) => {
+    if (z) { e.preventDefault(); e.stopPropagation(); return end(); }
+    const t = e.changedTouches[0]; tap = down && e.timeStamp - down.time < 250 && Math.hypot(t.clientX - down.x, t.clientY - down.y) < 12 ? { x: t.clientX, y: t.clientY, time: e.timeStamp } : null; down = null;
+  }, { capture: true, passive: false });
+  el.addEventListener('touchcancel', () => { tap = down = null; end(); }, { capture: true });
+}
 let mapped = '', pinsFor = '';
 const made = new Map(); // a marker for every place, made once
 function drawMap(others = otherGrounds()) {
   if (!map) {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
     L.control.zoom({ position: 'bottomright' }).addTo(map); // at the top it covered the close button of a large card
-    ground(map);
+    ground(map); tapZoom(map);
     // A group shows the photo of its best known place and a count.
     pins = L.markerClusterGroup({ animate: matchMedia('(hover: hover)').matches, showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
     map.on('moveend resize', () => { dealCards(); listInView(); }).on('movestart zoomstart', () => hint('')).on('click', () => { blur(); dealCards(); });
@@ -437,7 +473,7 @@ function detail(p, y = 0) {
   spot?.remove();
   spot = L.map('spot', { scrollWheelZoom: false, dragging: !matchMedia('(hover: none)').matches, zoomControl: false }).setView(p.at, 14);
   L.control.zoom({ position: 'topright' }).addTo(spot);
-  ground(spot);
+  ground(spot); tapZoom(spot);
   for (const { x } of near) L.marker(x.at, { icon: dot(x, 0, true), title: x.name, alt: x.name, riseOnHover: true }).on('click', () => go(x.id)).addTo(spot);
   L.marker(p.at, { icon: dot(p, 0, true), title: p.name, alt: p.name, interactive: false, zIndexOffset: 5000 }).addTo(spot)._icon.classList.add('hot');
   scrollTo({ top: y, behavior: 'instant' }); $('h1', el).focus({ preventScroll: true });
