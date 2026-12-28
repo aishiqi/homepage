@@ -182,7 +182,9 @@ const LOOKUP = 'https://swaymovkxxgzqvygfuhq.supabase.co/functions/v1/photo-sear
 const NEAR = 0.04, AT_MOST = 160; // photos this much less alike than the best one are left out
 const STRENGTHS = [[0.015, 'Best match'], [0.028, 'Good match'], [NEAR, 'Close match']]; // how much less alike than the best one
 let hits = null, asked4 = ''; // the last answer: its words, the photos' ranks, whether it failed
-const byPhoto = () => state.find === 'photos' && state.q.trim().length > 1;
+/** Two letters, or one character that is a word by itself, such as 桥. */
+const enough = (words) => /..|\p{Lo}/u.test(words.trim());
+const byPhoto = () => state.find === 'photos' && enough(state.q);
 /** Resolves when `hits` answers these words. Later words win over earlier ones that take longer. */
 async function lookUp(q) {
   asked4 = q; let list = [], failed = false;
@@ -831,7 +833,7 @@ function fromAddress() {
     return;
   }
   const words = s.get('find') === 'photos' ? (s.get('q') ?? '') : ''; // wait for the answer, so the visitor returns to the same spot
-  if (words.trim().length > 1 && hits?.q !== words) { const here = location.href; lookUp(words).then((new4) => { if (new4 && location.href === here) fromAddress(); }); if (!viewing) { draft = null; $('#q').value = words; $('#by-photo').setAttribute('aria-pressed', true); $('#finding').classList.add('busy'); } return; }
+  if (enough(words) && hits?.q !== words) { const here = location.href; lookUp(words).then((new4) => { if (new4 && location.href === here) fromAddress(); }); if (!viewing) { draft = null; $('#q').value = words; $('#by-photo').setAttribute('aria-pressed', true); $('#finding').classList.add('busy'); } return; }
   const asLeft = viewing && drawnFor === location.hash; closeDetail();
   if (asLeft) { if (state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); } else fill(); scrollTo({ top: was?.y ?? 0, behavior: 'instant' }); return; } // still as it was left
   Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] || Object.hasOwn(kinds, s.get('cat')) ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list', find: s.get('find') === 'photos' ? 'photos' : '' });
