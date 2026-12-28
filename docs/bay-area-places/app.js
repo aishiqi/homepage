@@ -117,7 +117,7 @@ function pattern(n, cols) {
 /** All photos of a place on pages that swipe sideways. Full pages share one pattern; what is left over is spread evenly over the last page. */
 function shots(p) {
   const n = p.photos.length, [cols, k] = pattern(n, columns());
-  const tile = (i, size) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}">${img(p.photos[i], 500, '', size)}</button>`;
+  const tile = (i, size) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}${said(p, i)}">${img(p.photos[i], 500, '', size)}${strength(p, i)}</button>`;
   const run = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i, i)).join('');
   const size = (i) => (cols === 4 ? (i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw') : `${Math.round((i ? 100 : 200) / cols)}vw`);
   const pages = [];
@@ -180,6 +180,7 @@ function fill() { if (!viewing && state.view === 'list' && drawMore()) requestAn
 // Search by picture: the words go to a small service that compares them with every photo on the site and answers with [photo path, likeness], best first.
 const LOOKUP = 'https://swaymovkxxgzqvygfuhq.supabase.co/functions/v1/photo-search?q=';
 const NEAR = 0.04, AT_MOST = 160; // photos this much less alike than the best one are left out
+const STRENGTHS = [[0.015, 'Best match'], [0.028, 'Good match'], [NEAR, 'Close match']]; // how much less alike than the best one
 let hits = null, asked4 = ''; // the last answer: its words, the photos' ranks, whether it failed
 const byPhoto = () => state.find === 'photos' && state.q.trim().length > 1;
 /** Resolves when `hits` answers these words. Later words win over earlier ones that take longer. */
@@ -187,7 +188,7 @@ async function lookUp(q) {
   asked4 = q; let list = [], failed = false;
   try { const r = await fetch(LOOKUP + encodeURIComponent(q.trim().slice(0, 200))); if (!r.ok) throw r; list = await r.json(); } catch (e) { console.error(e); failed = true; }
   if (asked4 !== q) return false;
-  const best = list[0]?.[1]; hits = { q, failed, rank: new Map(list.filter(([, x]) => x >= best - NEAR).slice(0, AT_MOST).map(([path], i) => [path, i])) };
+  const best = list[0]?.[1]; hits = { q, failed, rank: new Map(list.filter(([, x]) => x >= best - NEAR).slice(0, AT_MOST).map(([path], i) => [path, i])), level: new Map(list.map(([path, x]) => [path, STRENGTHS.findIndex(([d]) => x >= best - d)])) };
   return true;
 }
 /** Puts the photos that match first, or all of them back in their own order. */
@@ -225,6 +226,10 @@ function dotGrounds(list) {
   const renderer = map.groundCanvas ??= L.canvas({ padding: .3, tolerance: 6 });
   groundLayer = L.layerGroup(list.map((g) => g.dot = L.circleMarker(g.at, { renderer, radius: 6, color: '#fff', weight: 2, fillColor: '#2c7a4b', fillOpacity: 1, bubblingMouseEvents: false }).bindPopup(() => groundCard(g), { minWidth: 180 }))).addTo(map);
 }
+/** How well a photo matches the words: 0 is best, -1 is not a match. */
+const levelOf = (p, i) => (i < p.hits ? hits?.level.get(p.photos[i][0]) ?? -1 : -1);
+const said = (p, i) => { const l = levelOf(p, i); return l < 0 ? '' : `, ${tr(STRENGTHS[l][1])}`; };
+const strength = (p, i) => { const l = levelOf(p, i); return l < 0 ? '' : `<span class="strength" aria-hidden="true"><i>${[0, 1, 2].map((k) => `<u${k < 3 - l ? '' : ' class="off"'}></u>`).join('')}</i><b>${tr(STRENGTHS[l][1])}</b></span>`; };
 const noneText = () => (byPhoto() ? (hits?.failed ? 'Photo search is not working right now. Please try again later.' : 'No photos match.') : 'No places match all of these filters.');
 function apply() {
   const rank = arrange(), searching = byPhoto() && !rank;
@@ -645,7 +650,7 @@ function detail(p, y = 0) {
   const near = places.filter((x) => x !== p).map((x) => ({ x, d: miles(p.at, x.at) })).sort((a, b) => a.d - b.d).slice(0, 8), n = p.photos.length;
   document.title = `${p.name} · ${tr('Bay Area Places to Go')}`;
   document.body.classList.add('detailing'); document.body.classList.remove('mapping');
-  const tile = (f, i, width) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}</button>`;
+  const tile = (f, i, width) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}${said(p, i)}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}${strength(p, i)}</button>`;
   const el = $('#detail'); el.hidden = false;
   el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${tr(history.state?.inside ? 'Back' : 'All places')}</button><div class="lang" role="group" aria-label="${tr('Language')}">${[['en', 'English'], ['zh', '中文']].map(([k, x]) => `<button type="button" data-lang="${k}" lang="${k}" aria-pressed="${k === LANG}">${x}</button>`).join('')}</div></div></div>
   <div class="wrap"><h1 tabindex="-1">${named(p)}</h1><p class="where">${where(p)}</p>${p.tags.length ? `<div class="labels" role="group" aria-label="${tr('Categories of this place')}">${p.tags.map((k) => `<button type="button" data-kind="${k}">${esc(kinds[k].name)}</button>`).join('')}</div>` : ''}
@@ -685,7 +690,7 @@ let open = null; // { p, i }
 const all = $('#all'), one = $('#one');
 function showAll(p) {
   $('#all-title').textContent = T`${p.name}: ${p.photos.length} photos`;
-  $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}</button>`).join('');
+  $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button"${i < p.hits ? ' class="hit"' : ''} data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}${said(p, i)}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}${strength(p, i)}</button>`).join('');
   remember(); all.showModal(); all.scrollTop = 0; history.pushState({ box: 1 }, '');
 }
 function showOne(p, i) {
