@@ -31,7 +31,9 @@ for (const b of $$('[data-set]')) b.onclick = () => {
   if (at) scrollBy({ top: top(document.getElementById(at.id)) - y, behavior: 'instant' });
   again();
 };
-$('#q').placeholder = tr('Dish or restaurant');
+const slim = matchMedia('(max-width: 940px)'), hint = () => { $('#q').placeholder = tr(slim.matches && document.activeElement !== $('#q') ? 'Search' : 'Dish or restaurant'); };
+hint(); slim.addEventListener('change', hint); for (const e of ['focus', 'blur']) $('#q').addEventListener(e, hint);
+for (const e of $$('.pick')) e.title = tr(e.title);
 for (const b of $$('[data-lang]')) { b.setAttribute('aria-pressed', (b.dataset.lang === 'zh') === zh); b.onclick = () => { store.set('lang', b.dataset.lang); location.reload(); }; }
 
 // Traditional and simplified characters that appear in dish names count as the same.
