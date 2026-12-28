@@ -22,6 +22,8 @@ It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are e
 
 `docs/bay-area-places/` is the Bay Area Places website, which has no page about it (`ownPage` in `apps.mjs`). To update it, run `tools/publish.sh` in the BayAreaPlaceToGo project, then `node build.mjs` here.
 
+`docs/bay-area-chinese-food/` is the Bay Area Chinese Food website, also without a page about it. To update it, run `tools/publish.sh` in the BayAreaRestaurant project, then `node build.mjs` here.
+
 - **Support pages and privacy policies** are in `texts.mjs`.
 
 To look at it locally: `python3 -m http.server -d docs 8123`

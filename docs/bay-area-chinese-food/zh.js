@@ -1,0 +1,14 @@
+// Chinese texts of the page. The English ones are the keys.
+const ZH_TEXTS = {
+  'Bay Area Chinese Restaurants: Menus, Dishes and Map': '湾区中餐馆：菜单、菜品和地图', 'Bay Area Chinese food': '湾区中餐', 'Search a dish and see which restaurants serve it.': '搜一道菜，看看哪些餐馆有。',
+  'Dish or restaurant': '菜名或餐馆', 'Top picks': '推荐', 'Nearest to me': '离我最近', 'Lowest price': '价格最低', 'Name A–Z': '名称 A–Z', List: '列表', Map: '地图', 'All areas': '整个湾区',
+  'photo-note': '照片展示的是这道菜本身，并非某家餐馆的出品。照片来自维基共享资源，采用自由许可；点开可查看作者。', 'menu-note': '菜名和价格于 2026 年 12 月取自餐馆自己的网站和点餐页面，可能已有变动，请以餐馆为准。', 'Restaurant locations and map data': '餐馆位置和地图数据', contributors: '贡献者', 'More from OftenSoft': 'OftenSoft 的更多应用',
+  All: '全部', 'Dim sum': '点心', Dumplings: '饺子包子', Noodles: '面食', 'Hot pot': '火锅', 'Sichuan & Hunan': '川湘菜', Cantonese: '粤菜', Taiwanese: '台湾菜', 'Northern & Shanghai': '北方和上海菜', 'Has a menu': '有菜单',
+  'Dim sum & small plates': '点心小吃', 'Rice & congee': '饭和粥', 'Soups & hot pot': '汤和火锅', Drinks: '饮料', Desserts: '甜品', 'Duck & chicken': '鸡鸭', 'Beef & lamb': '牛羊肉', Pork: '猪肉', 'Fish & seafood': '海鲜', 'Tofu, eggs & vegetables': '豆腐、蛋和蔬菜', More: '其他',
+  'San Francisco': '旧金山', Peninsula: '半岛', 'South Bay': '南湾', 'East Bay': '东湾', 'North Bay': '北湾', 'Santa Cruz': '圣克鲁斯',
+  '{} restaurants': '{} 家餐馆', '1 restaurant': '1 家餐馆', '{} restaurants serve it': '{} 家餐馆有这道菜', '1 restaurant serves it': '1 家餐馆有这道菜', '{} dishes': '{} 道菜', '{} mi away': '距离 {} 英里', 'from {}': '{} 起',
+  Menu: '菜单', Reviews: '评价', Details: '详情', Website: '网站', Directions: '路线', Call: '电话', 'Google Maps': '谷歌地图', Share: '分享', 'Link copied': '链接已复制', 'Back to all restaurants': '返回全部餐馆', Hours: '营业时间', 'Show all {} matching dishes': '显示全部 {} 道匹配的菜',
+  'Find in this menu': '在菜单中查找', 'No dish on this menu matches.': '菜单里没有匹配的菜。', 'Menu source': '菜单来源', 'Photos show the dish in general, not this restaurant’s plate.': '照片展示的是这道菜本身，并非本店出品。', 'This restaurant’s menu is not on the site yet.': '本站还没有这家餐馆的菜单。', 'See its website': '查看餐馆网站',
+  'From the press': '媒体评价', 'Summaries in our own words. Follow the link for the full review.': '由我们概括，完整评价请点链接。', 'From visitors': '食客评价', 'Open reviews from Mangrove, CC BY 4.0.': '来自 Mangrove 的开放评价，CC BY 4.0。', 'No visitor reviews yet.': '还没有食客评价。', 'Write a review': '写评价', 'Read more reviews on': '更多评价见', 'Visitor reviews could not be loaded.': '食客评价加载失败。', Recommended: '推荐菜',
+  'No restaurants match.': '没有匹配的餐馆。', 'Show all restaurants': '显示全部餐馆', 'To sort by distance, allow this site to use your location.': '要按距离排序，请允许本站使用您的位置。', 'Dishes': '菜品', 'Restaurants': '餐馆', 'Photo by {}': '摄影：{}', 'Find restaurants that serve it': '查找有这道菜的餐馆', 'Restaurants could not be loaded. Please reload the page.': '餐馆加载失败，请刷新页面。', '{} press reviews': '{} 篇媒体评价', '1 press review': '1 篇媒体评价', 'Menu not available': '暂无菜单', 'Popular dishes': '热门菜品', 'Text matches on menus for “{}”': '菜单中与“{}”匹配的菜',
+};

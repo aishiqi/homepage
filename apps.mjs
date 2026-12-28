@@ -428,4 +428,17 @@ export const apps = [
     cover: { file: 'bay-area-places-list.webp', at: '0 0', alt: 'Bay Area Places showing photos of the Golden Gate Bridge' },
     shots: [{ file: 'bay-area-places-list.webp', w: 1800, h: 1200 }],
   },
+  {
+    slug: 'bay-area-chinese-food',
+    ownPage: true, // docs/bay-area-chinese-food/ is the site itself, copied from the BayAreaRestaurant project
+    search: { title: 'Bay Area Chinese Restaurants', text: 'Menus of Chinese restaurants around San Francisco Bay, with dish photos, reviews and a map. Search one dish across restaurants.', category: 'TravelApplication' },
+    name: 'Bay Area Chinese Food',
+    kind: 'Website',
+    icon: 'bay-area-chinese-food.svg',
+    look: 'rose',
+    tagline: 'Search a dish and see which Chinese restaurants near San Francisco serve it, with menus, reviews and a map.',
+    open: './',
+    cover: { file: 'bay-area-chinese-food-list.webp', at: '0 0', alt: 'Bay Area Chinese Food showing photos of mapo tofu and the restaurants that serve it' },
+    shots: [{ file: 'bay-area-chinese-food-list.webp', w: 1800, h: 1200 }],
+  },
 ];

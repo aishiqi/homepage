@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bay Area Chinese Restaurants: Menus, Dishes and Map</title>
+<meta name="description" content="Chinese restaurants in the San Francisco Bay Area with their menus. Search one dish, such as soup dumplings or mapo tofu, and see who serves it, for how much and where.">
+<link rel="canonical" href="https://oftensoft.com/bay-area-chinese-food/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OftenSoft">
+<meta property="og:title" content="Bay Area Chinese Restaurants">
+<meta property="og:description" content="Menus with dish photos, reviews and a map. Search one dish across restaurants.">
+<meta property="og:url" content="https://oftensoft.com/bay-area-chinese-food/">
+<meta property="og:image" content="https://oftensoft.com/img/share-bay-area-chinese-food.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#a3201d">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://upload.wikimedia.org">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="style.css?724151bb">
+</head>
+<body>
+<header class="mast"><div class="wrap">
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
+  <a class="home" href="https://oftensoft.com/">OftenSoft</a>
+  <h1><a href="./" data-home data-t="Bay Area Chinese food">Bay Area Chinese food</a></h1>
+  <p data-t="Search a dish and see which restaurants serve it.">Search a dish and see which restaurants serve it.</p>
+</div></header>
+<div class="bar" id="bar"><div class="wrap">
+  <div class="row">
+    <div id="finding" role="search"><input id="q" type="search" placeholder="Dish or restaurant" aria-label="Search dishes and restaurants" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="ideas"><div id="ideas" role="listbox" aria-label="Suggestions" hidden></div></div>
+    <select id="area" aria-label="Location"></select>
+    <select id="sort" aria-label="Sort by"><option value="" data-t="Top picks">Top picks</option><option value="near" data-t="Nearest to me">Nearest to me</option><option value="price" data-t="Lowest price">Lowest price</option><option value="name" data-t="Name A–Z">Name A–Z</option></select>
+    <div class="views" role="group" aria-label="View"><button type="button" id="to-list" data-t="List">List</button><button type="button" id="to-map" data-t="Map">Map</button></div>
+  </div>
+  <div class="cats" id="cats" role="group" aria-label="Kinds of restaurant"></div>
+</div></div>
+<main>
+  <section id="dish" class="wrap" hidden></section>
+  <section id="list" class="wrap" aria-label="Restaurants"><p class="count" id="count" role="status"></p><div id="feed"></div><div id="more"></div></section>
+  <section id="mapview" aria-label="Map" hidden><div id="side"></div><div id="map"></div></section>
+  <section id="detail" class="wrap" hidden></section>
+</main>
+<footer><div class="wrap">
+  <p data-t="photo-note">Photos show each dish in general, not a particular restaurant's plate. They come from Wikimedia Commons under free licenses; open one to see who took it.</p>
+  <p data-t="menu-note">Dish names and prices were read from the restaurants' own websites and ordering pages in December 2026. They change, so check with the restaurant.</p>
+  <p><span data-t="Restaurant locations and map data">Restaurant locations and map data</span> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> <span data-t="contributors">contributors</span>. <a href="https://oftensoft.com/" data-t="More from OftenSoft">More from OftenSoft</a></p>
+</div></footer>
+<p id="note" role="status" hidden></p>
+<dialog id="one" aria-label="Photos of the dish"><button type="button" class="x" data-close aria-label="Close">✕</button><img alt=""><button type="button" class="go prev" data-step="-1" aria-label="Previous photo">‹</button><button type="button" class="go next" data-step="1" aria-label="Next photo">›</button><div class="about"><p class="title"></p><p class="credit"></p><p class="find"></p></div></dialog>
+<noscript><p class="wrap">This page needs JavaScript to show the restaurants.</p></noscript>
+<script src="lib/leaflet.js" defer></script>
+<script src="zh.js?d18a686d" defer></script>
+<script src="app.js?43fd7432" defer></script>
+</body>
+</html>
