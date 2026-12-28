@@ -28,17 +28,39 @@ function amount(n, cols) {
   for (let rows = 3; rows > 1; rows--) if (n >= cols * rows - 4) return cols * rows - 4;
   return Math.min(n, 8);
 }
+/** All photos of a place on pages that swipe sideways. Full pages share one pattern; what is left over is spread evenly over the last page. */
+const phone = matchMedia('(max-width:720px)');
 function shots(p) {
-  const n = p.photos.length, cols = columns(), k = amount(n, cols), few = k < 8;
+  const n = p.photos.length, cols = columns(), k = amount(n, cols);
+  const tile = (i, size) => `<button type="button" data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="Photo ${i + 1} of ${esc(p.name)}">${img(p.photos[i], 500, '', size)}</button>`;
+  const run = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i, i)).join('');
   const size = (i) => (cols === 4 ? (i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw') : `${Math.round((i ? 100 : 200) / cols)}vw`);
-  return `<div class="shots${few ? ' few' : ''}"${cols > 4 && k > 8 ? ` style="--cols:${cols}"` : ''}>${p.photos.slice(0, k).map((f, i) => {
-    const last = i === k - 1;
-    return `<button type="button" data-${last ? 'all' : 'one'}="${last ? `See all ${n} photos` : i}" data-id="${p.id}"${last ? ' class="all"' : ''} aria-label="${esc(last ? `See all ${n} photos of ${p.name}` : `Photo ${i + 1} of ${p.name}`)}">${img(f, 500, '', size(i))}</button>`;
-  }).join('')}</div>`;
+  const pages = [];
+  for (let at = 0; at < n; at += k) {
+    const m = Math.min(k, n - at);
+    if (m === k) { pages.push(`<div class="page${k < 8 ? ' few' : ''}"${cols > 4 && k > 8 ? ` style="--cols:${cols}"` : ''}>${run(at, at + m, (x, i) => tile(x, size(i)))}</div>`); continue; }
+    const rows = phone.matches ? Math.min(4, Math.ceil(m / 2)) : Math.min(3, Math.ceil(m / (cols * 0.75)));
+    pages.push(`<div class="page rest">${run(0, rows, (r) => { const a = at + Math.floor((m * r) / rows), b = at + Math.floor((m * (r + 1)) / rows); return `<div>${run(a, b, (x) => tile(x, `${Math.round(100 / (b - a))}vw`))}</div>`; })}</div>`);
+  }
+  return `<div class="strip"><div class="shots">${pages.join('')}</div>${pages.length > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photos of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="More photos of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${pages.length}</span>` : ''}<button type="button" class="all" data-all data-id="${p.id}" aria-label="See all ${n} photos of ${esc(p.name)}">See all ${n} photos</button></div>`;
 }
+const CHEVRON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg>';
+/** Loads the photos on the next page before it is reached. */
+function ready(row, page) { for (const e of row.children[page]?.querySelectorAll('img[loading=lazy]') ?? []) e.loading = 'eager'; }
+function turned(row) {
+  const strip = row.parentElement, last = row.children.length - 1, now = Math.round(row.scrollLeft / row.clientWidth);
+  ready(row, now); ready(row, now + 1);
+  if (!last || strip.dataset.now === String(now)) return;
+  strip.dataset.now = now;
+  $('.at', strip).textContent = `${now + 1} / ${last + 1}`;
+  $('.turn.back', strip).hidden = now === 0; $('.turn:not(.back)', strip).hidden = now === last;
+}
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('shots')) turned(e.target); }, { capture: true, passive: true });
+for (const t of ['pointerover', 'touchstart']) document.addEventListener(t, (e) => { const row = e.target.closest?.('.strip')?.firstElementChild; if (row) turned(row); }, { passive: true });
+
 function card(p) {
   return `<article class="place" id="${p.id}">
-  <div class="head"><div><h2>${esc(p.name)}</h2><p class="where">${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}</p><p class="desc">${esc(p.desc)}</p></div>
+  <div class="head"><div><h2>${esc(p.name)}</h2><p class="where">${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}</p>${p.addr ? `<p class="addr">${esc(p.addr)}</p>` : ''}<p class="desc">${esc(p.desc)}</p></div>
   <div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div></div>
   ${shots(p)}
 </article>`;
@@ -46,12 +68,12 @@ function card(p) {
 let laidOut = '';
 /** Applies the width and redraws the photos when their number changes, keeping the place being read where it is. */
 function layOut() {
-  const now = `${wide} ${columns()}`; if (now === laidOut) return;
+  const now = `${wide} ${columns()} ${phone.matches}`; if (now === laidOut) return;
   laidOut = now;
   const reading = [...document.querySelectorAll('.place')].find((e) => e.getBoundingClientRect().bottom > 160), y = reading?.getBoundingClientRect().top;
   document.documentElement.classList.toggle('wide', wide && wideFits.matches);
   $('#wide').setAttribute('aria-pressed', wide);
-  for (const e of document.querySelectorAll('.place')) $('.shots', e).outerHTML = shots(byId(e.id));
+  for (const e of document.querySelectorAll('.place')) $('.strip', e).outerHTML = shots(byId(e.id));
   if (reading && scrollY > $('.mast').offsetHeight) scrollBy(0, reading.getBoundingClientRect().top - y);
   fill();
   fitCats();
@@ -101,7 +123,7 @@ function drawMap() {
   pins.addLayers(shown.map((p) => {
     const m = markers[p.id] = L.marker(p.at, { title: p.name, alt: p.name, icon: L.divIcon({ className: '', html: '<div class="pin" style="width:26px;height:26px"></div>', iconSize: [26, 26], iconAnchor: [13, 31], popupAnchor: [0, -28] }) });
     m.place = p;
-    return m.bindPopup(() => `${img(p.photos[0], 500, p.name)}<div><b>${esc(p.name)}</b><br>${esc(p.city)}<p class="acts"><button type="button" data-read="${p.id}">Photos and details</button>${links(p).split('</a>')[0]}</a></p></div>`, { maxWidth: 270, minWidth: 270, autoPanPadding: [16, 16] });
+    return m.bindPopup(() => `${img(p.photos[0], 500, p.name)}<div><b>${esc(p.name)}</b><br>${esc(p.addr || p.city)}<p class="acts"><button type="button" data-read="${p.id}">Photos and details</button>${links(p).split('</a>')[0]}</a></p></div>`, { maxWidth: 270, minWidth: 270, autoPanPadding: [16, 16] });
   }));
   $('#side').innerHTML = shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 250, '')}<span><b>${esc(p.name)}</b><span>${esc(p.city)}</span></span></button>`).join('') || '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   if (shown.length) map.fitBounds(L.latLngBounds(shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 14, animate: false });
@@ -160,7 +182,8 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#more-cats, #all-cats') || e.target.closest('[data-cat]')) openCats(false);
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if ('all' in d) showAll(byId(d.id));
+  if (d.turn) { const row = b.parentElement.firstElementChild; row.scrollTo({ left: (Math.round(row.scrollLeft / row.clientWidth) + +d.turn) * (row.clientWidth + parseFloat(getComputedStyle(row).columnGap)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+  else if ('all' in d) showAll(byId(d.id));
   else if ('one' in d) showOne(byId(d.id), +d.one);
   else if (d.map) { if (!shown.some((p) => p.id === d.map)) return; change({ view: 'map' }); pin(d.map); }
   else if (d.pin) pin(d.pin);
@@ -184,7 +207,7 @@ function fromAddress() {
 addEventListener('hashchange', fromAddress);
 fetch('data.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => {
   licences = data.licences; const list = data.places;
-  places = list.map((p) => ({ ...p, text: plain([p.name, p.city, p.region, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
+  places = list.map((p) => ({ ...p, text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
   $('#all-cats').innerHTML = $('#cats').innerHTML = `<button type="button" data-cat="">All</button>${Object.entries(CATS).filter(([c]) => places.some((p) => p.cats.includes(c))).map(([c, t]) => `<button type="button" data-cat="${c}">${esc(t)}</button>`).join('')}`;
   const areas = {};
   for (const p of places) (areas[p.region] ??= new Set()).add(p.city);

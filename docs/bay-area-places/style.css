@@ -46,25 +46,37 @@ input, select { border: 1px solid var(--line); background: var(--panel); padding
 .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 32px; align-items: end; margin-bottom: 18px; }
 .place h2 { font-size: clamp(26px, 3vw, 36px); }
 .where { color: var(--soft); font-size: 16px; margin-top: 4px; }
+.addr { font-size: 16px; margin-top: 2px; }
 .desc { max-width: 44em; margin-top: 8px; text-wrap: pretty; }
 .acts { display: flex; flex-wrap: wrap; gap: 0 20px; font-weight: 600; font-size: 16px; }
 .acts > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--link); text-decoration: none; }
 .acts > :hover { text-decoration: underline; }
 /* Eight photos fill a 4 by 3 grid: one large, one wide, six small. */
-.shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(120px, 14.500vw, 190px); grid-auto-flow: dense; gap: 6px; border-radius: 16px; overflow: hidden; }
+/* No zoom on a double tap; pinching still works. */
+button, a, input, select { touch-action: manipulation; }
+.strip { position: relative; }
+.shots { display: flex; gap: 6px; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 16px; }
+.shots::-webkit-scrollbar { display: none; }
+.page { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(120px, 14.500vw, 190px); grid-auto-flow: dense; gap: 6px; }
+.page.rest { display: flex; flex-direction: column; } .page.rest img { position: absolute; inset: 0; } .page.rest > div { flex: 1; min-height: 0; display: flex; gap: inherit; } .page.rest button { flex: 1; min-width: 0; }
+.strip > button { cursor: pointer; border: 0; background: #fff; color: #17252b; box-shadow: 0 1px 6px #0006; }
+.turn { position: absolute; top: 50%; right: 14px; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%; display: grid; place-items: center; } .turn.back { right: auto; left: 14px; transform: scaleX(-1); }
+.turn[hidden] { display: none; } .turn svg { fill: none; stroke: currentColor; stroke-width: 2.500; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: none) { .turn { display: none; } }
+.at { position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 16px; background: #000a; color: #fff; font-size: 14px; font-weight: 600; pointer-events: none; }
 .shots button { position: relative; padding: 0; border: 0; background: var(--hush); overflow: hidden; }
 .shots button:focus-visible { outline-offset: -4px; outline-color: #fff; }
 .shots img, .grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.shots button:nth-child(1) { grid-area: span 2 / span 2; } .shots .all { grid-column: span 2; }
+.page:not(.rest) > :nth-child(1) { grid-area: span 2 / span 2; } .page:not(.rest) > :last-child { grid-column: span 2; }
 /* Full width, for large windows: the same pattern with more columns. */
-.shots[style] { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: calc(68vw / var(--cols)); }
+.page[style] { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: calc(68vw / var(--cols)); }
 .wide .wrap { max-width: none; padding-inline: 28px; }
 #wide { display: none; align-items: center; gap: 8px; margin-left: auto; padding: 0 16px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; }
 #wide svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #wide:hover { background: var(--hush); } #wide[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 @media (min-width: 1100px) { body:not(.mapping) #wide { display: flex; } #wide + .views { margin-left: 0; } .mapping .views { margin-left: auto; } }
-.shots.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); } .shots.few button { grid-area: auto !important; }
-.shots .all::after { content: attr(data-all); position: absolute; right: 12px; bottom: 12px; padding: 9px 16px; border-radius: 20px; background: #fff; color: #17252b; font-weight: 650; font-size: 15px; box-shadow: 0 1px 6px #0006; }
+.page.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); } .page.few button { grid-area: auto !important; }
+.strip .all { position: absolute; right: 12px; bottom: 12px; padding: 9px 16px; border-radius: 20px; background: #fff; color: #17252b; font-weight: 650; font-size: 15px; box-shadow: 0 1px 6px #0006; }
 .none { padding-block: 40px 80px; } .none button { margin-top: 14px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--red); color: #fff; font-weight: 600; }
 #more { height: 1px; }
 
@@ -105,8 +117,8 @@ footer { background: light-dark(#17252b, #0c0f10); color: #dbe4e7; padding-block
 @media (max-width: 720px) {
   .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #q { grid-column: 1 / -1; } .views button { padding: 0 16px; }
   body:not(.mapping) .bar { top: -52px; } .place { scroll-margin-top: 112px; } /* the search row scrolls away */
-  .shots { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 29vw; gap: 4px; margin-inline: calc(-1 * max(4vw, 16px)); border-radius: 0; }
-  .shots button:nth-child(1) { grid-area: span 2 / span 3; } .shots button:nth-child(2) { grid-column: span 2; }
+  .strip { margin-inline: calc(-1 * max(4vw, 16px)); } .shots { gap: 4px; border-radius: 0; } .page { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 29vw; gap: 4px; }
+  .page:not(.rest) > :nth-child(1) { grid-area: span 2 / span 3; } .page:not(.rest) > :nth-child(2) { grid-column: span 2; }
   #mapview { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   #map { grid-row: 1; }
   #side { display: flex; overflow: auto hidden; border: 0; border-top: 1px solid var(--line); padding: 10px 10px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
