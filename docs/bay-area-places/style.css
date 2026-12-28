@@ -107,10 +107,10 @@ button, a, input, select { touch-action: manipulation; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); } .leaflet-popup-content-wrapper { padding: 0; overflow: hidden; border-radius: 14px; }
 .leaflet-popup-content { width: auto !important; margin: 0; font: 15px/1.45 system-ui, sans-serif; } .leaflet-popup:hover, .leaflet-popup:has(.open) { z-index: 1000; }
 .dot.hot { border-color: var(--red); outline: 3px solid var(--red); z-index: 9500 !important; } .leaflet-popup.hot { z-index: 1001; } .leaflet-popup.hot .leaflet-popup-content-wrapper { outline: 3px solid var(--link); }
-#hint { position: absolute; z-index: 1200; left: 0; top: 0; width: 210px; pointer-events: none; color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
-#hint > div { position: relative; z-index: 1; overflow: hidden; border-radius: 14px; background: var(--panel); box-shadow: 0 3px 16px #0007; } #hint img { display: block; width: 100%; height: 132px; object-fit: cover; background: var(--hush); }
-#hint p { padding: 8px 12px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #hint b { display: block; font: 700 15px/1.35 var(--round); overflow: hidden; text-overflow: ellipsis; }
-#hint i { position: absolute; width: 14px; height: 24px; margin: -12px 0 0 -7px; background: var(--panel); clip-path: polygon(0 0, 100% 50%, 0 100%); } #hint.far i { width: 34px; height: 26px; margin: -13px 0 0 -17px; background: var(--red); clip-path: polygon(0 32%, 48% 32%, 48% 0, 100% 50%, 48% 100%, 48% 68%, 0 68%); }
+#hint { filter: drop-shadow(0 2px 7px #0008); position: absolute; z-index: 1200; left: 0; top: 0; pointer-events: none; color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+#hint > div { position: relative; z-index: 1; overflow: hidden; border-radius: 14px; background: var(--panel); } #hint img { display: block; width: 100%; aspect-ratio: 1 / .66; object-fit: cover; background: var(--hush); }
+#hint p { padding: 10px 14px 14px; } #hint b { display: block; margin-bottom: 3px; font: 700 17px/1.25 var(--round); }
+#hint i { position: absolute; width: 14px; height: 24px; margin: -12px 0 0 -7px; background: var(--panel); clip-path: polygon(0 0, 100% 50%, 0 100%); } #hint.far i { width: 76px; height: 54px; margin: -27px 0 0 -38px; } #hint.far > div { border: 5px solid var(--panel); } #hint.far img { border-radius: 10px; }
 .leaflet-popup:has(.open) .leaflet-popup-content-wrapper { outline: 2.5px solid var(--red); }
 .mini .strip { margin: 0; } .mini .shots { gap: 0; border-radius: 0; aspect-ratio: 1 / .66; touch-action: pan-x; background: var(--hush); } .mini .shots * { touch-action: pan-x; }
 .slide { flex: none; width: 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }

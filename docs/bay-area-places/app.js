@@ -249,20 +249,21 @@ function hint(id) {
   const p = id && shown.find((x) => x.id === id); if (!p || !map || state.view !== 'map') return;
   const { x: W, y: H } = map.getSize(), { x, y } = map.latLngToContainerPoint(p.at), inside = x >= 0 && x <= W && y >= 0 && y <= H, m = markers[id];
   if (inside) (pins.getVisibleParent(m) ?? m)._icon?.classList.add('hot');
-  const c = cards.get(id); if (c && inside) { c.pop.getElement().classList.add('hot'); return; }
-  const el = document.createElement('div'); el.id = 'hint'; el.className = inside ? '' : 'far';
+  const c = cards.get(id); if (c?.how === 'open' && inside) { c.pop.getElement().classList.add('hot'); return; }
+  const el = document.createElement('div'); el.id = 'hint'; el.className = inside ? '' : 'far'; el.style.width = `${cardWidth('open')}px`;
   el.innerHTML = `<div>${img(p.photos[0], 500, '').replace('lazy', 'eager')}<p><b>${esc(p.name)}</b>${esc(p.addr || p.city)}</p></div><i></i>`;
   map.getContainer().append(el);
   const w = el.offsetWidth, h = el.offsetHeight, gap = dotSize() / 2 + 13, fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   let cx, cy, ax, ay, turn; // the middle of the card, the arrow, and where it points
   if (inside) {
-    const above = y - gap - h >= 6;
+    const above = y - gap - h >= 6 || y > H / 2;
     cx = fit(x, w / 2 + 8, W - w / 2 - 8); cy = fit(above ? y - gap - h / 2 : y + gap + h / 2, h / 2 + 6, H - h / 2 - 6);
     ax = fit(x, cx - w / 2 + 20, cx + w / 2 - 20); ay = above ? cy + h / 2 + 5 : cy - h / 2 - 5; turn = above ? 90 : -90;
   } else {
-    const dx = x - W / 2, dy = y - H / 2, k = Math.min((W / 2 - w / 2 - 46) / Math.abs(dx || 1e-9), (H / 2 - h / 2 - 46) / Math.abs(dy || 1e-9));
+    const dx = x - W / 2, dy = y - H / 2, k = Math.max(0, Math.min((W / 2 - w / 2 - 44) / Math.abs(dx || 1e-9), (H / 2 - h / 2 - 44) / Math.abs(dy || 1e-9)));
     cx = W / 2 + dx * k; cy = H / 2 + dy * k;
-    const ex = x - cx, ey = y - cy, j = Math.min((w / 2 + 22) / Math.abs(ex || 1e-9), (h / 2 + 22) / Math.abs(ey || 1e-9));
+    // The arrow is a tail of the card: it starts under it and its tip comes out where the line to the place crosses the edge.
+    const ex = x - cx, ey = y - cy, len = Math.hypot(ex, ey), j = Math.min(w / 2 / Math.abs(ex || 1e-9), h / 2 / Math.abs(ey || 1e-9)) - 3 / len;
     ax = cx + ex * j; ay = cy + ey * j; turn = (Math.atan2(ey, ex) * 180) / Math.PI;
   }
   el.style.translate = `${Math.round(cx - w / 2)}px ${Math.round(cy - h / 2)}px`;
