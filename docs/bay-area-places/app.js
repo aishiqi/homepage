@@ -10,7 +10,7 @@ const photo = (p, width) => {
 };
 const img = (p, width, alt, sizes) => `<img src="${photo(p, width)}"${sizes ? ` srcset="${[330, 500, 960].map((w) => `${photo(p, w)} ${w}w`).join(',')}" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
-let places = [], shown = [], drawn = 0, map, pins, markers = {};
+let licences = [], places = [], shown = [], drawn = 0, map, pins, markers = {};
 const state = { q: '', cat: '', area: '', view: 'list' };
 const byId = (id) => places.find((p) => p.id === id);
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '');
@@ -123,7 +123,7 @@ function showAll(p) {
   all.showModal(); all.scrollTop = 0; history.pushState({ box: 1 }, '');
 }
 function showOne(p, i) {
-  const f = p.photos[i], [path, , , by, lic, url] = f, page = `https://commons.wikimedia.org/wiki/File:${path.split('/').pop()}`;
+  const f = p.photos[i], [path, , , by, l] = f, [lic, url] = licences[l], page = `https://commons.wikimedia.org/wiki/File:${path.split('/').pop()}`;
   open = { p, i };
   const pic = $('img', one); pic.src = photo(f, 500); pic.alt = `${p.name}, photo ${i + 1} of ${p.photos.length}`;
   const big = new Image(); big.src = photo(f, innerWidth * devicePixelRatio > 1400 ? 1920 : 1280); big.onload = () => { if (open?.p === p && open.i === i) pic.src = big.src; };
@@ -182,7 +182,8 @@ function fromAddress() {
   id ? read(id) : apply();
 }
 addEventListener('hashchange', fromAddress);
-fetch('places.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((list) => {
+fetch('data.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => {
+  licences = data.licences; const list = data.places;
   places = list.map((p) => ({ ...p, text: plain([p.name, p.city, p.region, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
   $('#all-cats').innerHTML = $('#cats').innerHTML = `<button type="button" data-cat="">All</button>${Object.entries(CATS).filter(([c]) => places.some((p) => p.cats.includes(c))).map(([c, t]) => `<button type="button" data-cat="${c}">${esc(t)}</button>`).join('')}`;
   const areas = {};
