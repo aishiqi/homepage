@@ -11,9 +11,36 @@ const photo = (p, width) => {
 const img = (p, width, alt, sizes) => `<img src="${photo(p, width)}"${sizes ? ` srcset="${[330, 500, 960].map((w) => `${photo(p, w)} ${w}w`).join(',')}" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
 let licences = [], places = [], shown = [], drawn = 0, map, pins, markers = {};
-const state = { q: '', cat: '', area: '', view: 'list' };
+const state = { q: '', cat: '', area: '', sort: '', view: 'list' };
 const byId = (id) => places.find((p) => p.id === id);
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '');
+
+// Every order starts from the hand-made one, so equal places keep it.
+const SORTS = { near: (a, b) => a.miles - b.miles, name: (a, b) => a.name.localeCompare(b.name), city: (a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name), photos: (a, b) => b.photos.length - a.photos.length };
+let here = null, meDot; // the visitor's position stays in this page
+const away = (p) => (state.sort === 'near' && here ? `${p.miles < 10 ? p.miles.toFixed(1) : Math.round(p.miles).toLocaleString('en')} mi away` : '');
+let noteOff;
+function note(text) { const n = $('#note'); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, 7000); }
+function locate() {
+  return new Promise((done, fail) => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(done, fail, { timeout: 15000, maximumAge: 300000 }) : fail({ code: 2 }))).then(({ coords }) => {
+    here = [coords.latitude, coords.longitude];
+    const rad = Math.PI / 180, [y, x] = here;
+    for (const p of places) p.miles = 7917.5 * Math.asin(Math.sqrt(Math.sin(((p.at[0] - y) * rad) / 2) ** 2 + Math.cos(y * rad) * Math.cos(p.at[0] * rad) * Math.sin(((p.at[1] - x) * rad) / 2) ** 2));
+  });
+}
+async function sortBy(sort) {
+  if (sort === 'near') {
+    $('#sorting').classList.add('busy');
+    try { await locate(); } catch (e) {
+      $('#sort').value = state.sort;
+      note(e.code === 1 ? 'To sort by distance, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.');
+      return;
+    } finally { $('#sorting').classList.remove('busy'); }
+    if ($('#sort').value !== 'near') return; // another order was chosen meanwhile
+  }
+  $('#note').hidden = true;
+  change({ sort });
+}
 
 function links(p) {
   const at = encodeURIComponent(`${p.name}, ${p.city}, CA`);
@@ -60,7 +87,7 @@ for (const t of ['pointerover', 'touchstart']) document.addEventListener(t, (e) 
 
 function card(p) {
   return `<article class="place" id="${p.id}">
-  <div class="head"><div><h2>${esc(p.name)}</h2><p class="where">${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}</p>${p.addr ? `<p class="addr">${esc(p.addr)}</p>` : ''}<p class="desc">${esc(p.desc)}</p></div>
+  <div class="head"><div><h2>${esc(p.name)}</h2><p class="where">${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
   <div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div></div>
   ${shots(p)}
 </article>`;
@@ -90,12 +117,12 @@ function fill() { if (state.view === 'list' && drawMore()) requestAnimationFrame
 
 const fits = (p, s) => (!s.cat || p.cats.includes(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w));
 function apply() {
-  shown = places.filter((p) => fits(p, state)); drawn = 0;
+  shown = places.filter((p) => fits(p, state)); if (SORTS[state.sort]) shown.sort(SORTS[state.sort]); drawn = 0;
   $('#feed').innerHTML = shown.length ? '' : '<div class="none"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : '';
   for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
   fitCats();
-  $('#area').value = state.area; if ($('#q').value !== state.q) $('#q').value = state.q;
+  $('#area').value = state.area; $('#sort').value = state.sort; if ($('#q').value !== state.q) $('#q').value = state.q;
   document.body.classList.toggle('mapping', state.view === 'map');
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
@@ -106,6 +133,7 @@ function apply() {
 /** Changing a filter far down the feed brings the start of the new results into view. */
 function change(part) { Object.assign(state, part); const top = $('.mast').offsetHeight; apply(); if (state.view === 'map' || scrollY > top) scrollTo(0, top); }
 
+let mapped = '';
 function drawMap() {
   if (!map) {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
@@ -119,14 +147,18 @@ function drawMap() {
       row.toggleAttribute('aria-current', on); if (on) row.scrollIntoView({ block: 'nearest', inline: 'center' });
     });
   }
+  const set = shown.map((p) => p.id).sort().join() + (state.sort === 'near'), sameSet = set === mapped; mapped = set;
   map.invalidateSize(); pins.clearLayers(); markers = {};
+  meDot?.remove(); meDot = state.sort === 'near' ? L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip('You are here').addTo(map) : null;
   pins.addLayers(shown.map((p) => {
     const m = markers[p.id] = L.marker(p.at, { title: p.name, alt: p.name, icon: L.divIcon({ className: '', html: '<div class="pin" style="width:26px;height:26px"></div>', iconSize: [26, 26], iconAnchor: [13, 31], popupAnchor: [0, -28] }) });
     m.place = p;
     return m.bindPopup(() => `${img(p.photos[0], 500, p.name)}<div><b>${esc(p.name)}</b><br>${esc(p.addr || p.city)}<p class="acts"><button type="button" data-read="${p.id}">Photos and details</button>${links(p).split('</a>')[0]}</a></p></div>`, { maxWidth: 270, minWidth: 270, autoPanPadding: [16, 16] });
   }));
-  $('#side').innerHTML = shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 250, '')}<span><b>${esc(p.name)}</b><span>${esc(p.city)}</span></span></button>`).join('') || '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
-  if (shown.length) map.fitBounds(L.latLngBounds(shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 14, animate: false });
+  $('#side').innerHTML = shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 250, '')}<span><b>${esc(p.name)}</b><span>${esc([p.city, away(p)].filter(Boolean).join(' · '))}</span></span></button>`).join('') || '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
+  $('#side').scrollTo(0, 0);
+  // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
+  if (shown.length && !sameSet) map.fitBounds(L.latLngBounds(state.sort === 'near' ? [here, ...shown.slice(0, 8).map((p) => p.at)] : shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 14, animate: false });
 }
 function pin(id) { const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); pins.zoomToShowLayer(m, () => m.openPopup()); }
 function read(id) {
@@ -195,12 +227,13 @@ $('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1
 addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
 $('#area').onchange = (e) => change({ area: e.target.value });
+$('#sort').onchange = (e) => sortBy(e.target.value);
 $('#q').oninput = (e) => change({ q: e.target.value });
 new ResizeObserver(([e]) => { document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
 function fromAddress() {
   const h = location.hash.slice(1), id = byId(h) && h, s = new URLSearchParams(id ? '' : h);
-  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', view: s.get('view') === 'map' ? 'map' : 'list' });
+  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
   if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
   id ? read(id) : apply();
 }
