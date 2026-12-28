@@ -47,7 +47,7 @@ function links(p) {
   return `<a href="https://www.google.com/maps/dir/?api=1&destination=${at}" target="_blank" rel="noopener">Directions</a>${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">Official site</a>` : ''}`;
 }
 /** Photos shown per place: 8, or in full width as many as fill whole rows. The large photo takes four cells and the last one two. */
-let wide = localStorage.getItem('wide') === '1';
+let wide = localStorage.getItem('wide') !== '0';
 const wideFits = matchMedia('(min-width:1100px)');
 const columns = () => (!wide || !wideFits.matches ? 4 : innerWidth >= 2300 ? 10 : innerWidth >= 1700 ? 8 : 6);
 function amount(n, cols) {
@@ -99,7 +99,7 @@ function layOut() {
   laidOut = now;
   const reading = [...document.querySelectorAll('.place')].find((e) => e.getBoundingClientRect().bottom > 160), y = reading?.getBoundingClientRect().top;
   document.documentElement.classList.toggle('wide', wide && wideFits.matches);
-  $('#wide').setAttribute('aria-pressed', wide);
+  $('#wide').title = wide ? 'Narrower page' : 'Full width'; $('#wide').setAttribute('aria-label', $('#wide').title);
   for (const e of document.querySelectorAll('.place')) $('.strip', e).outerHTML = shots(byId(e.id));
   if (reading && scrollY > $('.mast').offsetHeight) scrollBy(0, reading.getBoundingClientRect().top - y);
   fill();
