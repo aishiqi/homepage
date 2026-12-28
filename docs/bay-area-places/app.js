@@ -17,22 +17,23 @@ const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’
 
 // Every order starts from the hand-made one, so equal places keep it.
 const SORTS = { near: (a, b) => a.miles - b.miles, name: (a, b) => a.name.localeCompare(b.name), city: (a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name), photos: (a, b) => b.photos.length - a.photos.length };
+function miles([y, x], [b, a]) { const rad = Math.PI / 180; return 7917.5 * Math.asin(Math.sqrt(Math.sin(((b - y) * rad) / 2) ** 2 + Math.cos(y * rad) * Math.cos(b * rad) * Math.sin(((a - x) * rad) / 2) ** 2)); }
+const far = (n) => (n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString('en'));
 let here = null, meDot; // the visitor's position stays in this page
 const nearMe = () => !!here && (state.sort === 'near' || !!state.within);
-const away = (p) => (nearMe() ? `${p.miles < 10 ? p.miles.toFixed(1) : Math.round(p.miles).toLocaleString('en')} mi away` : '');
+const away = (p) => (nearMe() ? `${far(p.miles)} mi away` : '');
 let noteOff;
 function note(text) { const n = $('#note'); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, 7000); }
 function locate() {
   return new Promise((done, fail) => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(done, fail, { timeout: 15000, maximumAge: 300000 }) : fail({ code: 2 }))).then(({ coords }) => {
     here = [coords.latitude, coords.longitude];
-    const rad = Math.PI / 180, [y, x] = here;
-    for (const p of places) p.miles = 7917.5 * Math.asin(Math.sqrt(Math.sin(((p.at[0] - y) * rad) / 2) ** 2 + Math.cos(y * rad) * Math.cos(p.at[0] * rad) * Math.sin(((p.at[1] - x) * rad) / 2) ** 2));
+    for (const p of places) p.miles = miles(here, p.at);
   });
 }
 /** Sorts by distance or keeps only places nearby. Both need to know where the visitor is. */
 const waiting = {}; // choices that wait for the position
 async function useDistance(select, key) {
-  const { value } = select, box = select.parentElement;
+  const { value } = select, box = select.closest('label');
   delete waiting[key]; box.classList.remove('busy');
   if (key === 'within' ? value : value === 'near') {
     const mine = waiting[key] = { value }; box.classList.add('busy');
@@ -100,10 +101,11 @@ function turned(row) {
 document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('shots')) turned(e.target); }, { capture: true, passive: true });
 for (const t of ['pointerover', 'touchstart']) document.addEventListener(t, (e) => { const row = e.target.closest?.('.strip')?.firstElementChild; if (row) turned(row); }, { passive: true });
 
+const where = (p) => `${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}`;
 function card(p) {
   return `<article class="place" id="${p.id}">
-  <div class="head"><div><h2>${esc(p.name)}</h2><p class="where">${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
-  <div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div></div>
+  <div class="head"><div><h2><a href="#${p.id}" data-go="${p.id}">${esc(p.name)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
+  <div class="acts"><a href="#${p.id}" data-go="${p.id}" aria-label="Details of ${esc(p.name)}">Details</a><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div></div>
   ${shots(p)}
 </article>`;
 }
@@ -114,10 +116,10 @@ function layOut() {
   laidOut = now;
   const reading = [...document.querySelectorAll('.place')].find((e) => e.getBoundingClientRect().bottom > 160), y = reading?.getBoundingClientRect().top;
   document.documentElement.classList.toggle('wide', wide && wideFits.matches);
-  document.documentElement.dataset.size = $('#size').value = photoSize;
-  $('#wide').title = wide ? 'Narrower page' : 'Full width'; $('#wide').setAttribute('aria-label', $('#wide').title);
+  document.documentElement.dataset.photos = photoSize; for (const b of document.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', b.dataset.size === photoSize);
+  $('#wide').setAttribute('aria-checked', wide);
   for (const e of document.querySelectorAll('.place')) $('.strip', e).outerHTML = shots(byId(e.id));
-  map?.invalidateSize();
+  if (!viewing) map?.invalidateSize();
   if (reading && scrollY > $('.mast').offsetHeight) scrollBy(0, reading.getBoundingClientRect().top - y);
   fill();
   fitCats();
@@ -130,7 +132,7 @@ function drawMore() {
   return true;
 }
 const moreSeen = new IntersectionObserver(([e]) => { if (e.isIntersecting) fill(); }, { rootMargin: '1200px' });
-function fill() { if (state.view === 'list' && drawMore()) requestAnimationFrame(() => { if ($('#more').getBoundingClientRect().top < innerHeight + 1200) fill(); }); }
+function fill() { if (!viewing && state.view === 'list' && drawMore()) requestAnimationFrame(() => { if ($('#more').getBoundingClientRect().top < innerHeight + 1200) fill(); }); }
 
 const fits = (p, s) => (!s.within || p.miles <= +s.within) && (!s.cat || p.cats.includes(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w));
 function apply() {
@@ -138,13 +140,14 @@ function apply() {
   $('#feed').innerHTML = shown.length ? '' : '<div class="none"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : '';
   for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
-  fitCats();
-  $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value; if ($('#q').value !== state.q) $('#q').value = state.q;
-  document.body.classList.toggle('mapping', state.view === 'map');
+  $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value;
+  const set = !!state.area + !!state.within; $('#filtered').textContent = set; $('#filtered').hidden = $('#unfilter').hidden = !set;
+  if ($('#q').value !== state.q) $('#q').value = state.q;
+  document.body.classList.toggle('mapping', state.view === 'map'); fitCats();
   $('#list').hidden = state.view === 'map'; $('#mapview').hidden = state.view !== 'map';
   $('#to-list').setAttribute('aria-pressed', state.view === 'list'); $('#to-map').setAttribute('aria-pressed', state.view === 'map');
   const h = new URLSearchParams(Object.entries(state).filter(([k, v]) => v && !(k === 'view' && v === 'list'))).toString();
-  history.replaceState(history.state, '', h ? `#${h}` : location.pathname + location.search);
+  history.replaceState(history.state, '', h ? `#${h}` : location.pathname + location.search); drawnFor = location.hash;
   state.view === 'map' ? drawMap() : fill();
 }
 /** Changing a filter far down the feed brings the start of the new results into view. */
@@ -168,7 +171,7 @@ function show(p, how) {
   const box = document.createElement('div'), n = p.photos.length;
   box.innerHTML = `<div class="strip"><div class="shots">${p.photos.map((f, i) => `<div class="slide"><img ${i ? 'data-' : ''}src="${photo(f, 500)}" alt="${esc(p.name)}, photo ${i + 1}" decoding="async"></div>`).join('')}</div>${n > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photo of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="Next photo of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${n}</span>` : ''}</div>
   <div class="about"><b>${esc(p.name)}</b><div class="more"><p>${esc(p.addr || p.city)}</p><p class="acts"><button type="button" data-read="${p.id}" aria-label="Details of ${esc(p.name)}">Details</button>${links(p).split('</a>')[0]}</a></p></div></div>`;
-  c = { p, how, at: 0, pop: L.popup({ autoClose: false, closeOnClick: false, autoPan: how === 'open' && !history.state?.map, autoPanPadding: [16, 16], minWidth: 0, maxWidth: 400, offset: [0, 5 - dotSize() / 2] }).setLatLng(p.at).setContent(box) };
+  c = { p, how, at: 0, pop: L.popup({ autoClose: false, closeOnClick: false, autoPan: how === 'open' && !returning, autoPanPadding: [16, 16], minWidth: 0, maxWidth: 400, offset: [0, 5 - dotSize() / 2] }).setLatLng(p.at).setContent(box) };
   cards.set(p.id, c);
   c.pop.on('remove', () => { if (cards.get(p.id) !== c) return; cards.delete(p.id); closed.add(p.id); mark(c, false); dealCards(); }); // its own close button
   const row = $('.shots', box);
@@ -204,7 +207,7 @@ function mark(c, on = c.how !== 'auto') {
 }
 /** Close up, opens cards for the places in sight wherever there is room, best known first. Further out, only the opened and kept ones stay. */
 function dealCards() {
-  if (!map || state.view !== 'map') return;
+  if (!map || viewing || state.view !== 'map') return;
   const zoom = map.getZoom(), view = map.getSize(), d = dotSize();
   map.getContainer().style.setProperty('--dot', `${d}px`);
   if (zoom < CARDS_FROM) closed.clear();
@@ -283,24 +286,59 @@ function drawMap() {
   dealCards();
 }
 function pin(id) { hint(''); const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); show(m.place, 'open'); }
-/** Opens a place's details from the map. The map's position and cards go into the browser history, so Back returns to them. */
-function leaveMap(id) {
-  const { lat, lng } = map.getCenter();
-  history.replaceState({ map: { at: [lat, lng], zoom: map.getZoom(), y: scrollY, cards: [...cards.values()].filter((c) => c.how !== 'auto' || c.p.id === id).map((c) => [c.p.id, c.how === 'auto' ? 'open' : c.how, c.at]) } }, '');
-  history.pushState({ read: id }, '');
-  read(id);
+// Every place has a page of its own, at #its-id. The list or map stays as it was underneath, so Back returns to the same spot.
+let viewing = null, drawnFor = null, spot;
+const TITLE = document.title;
+/** Notes in the browser history where the visitor is, for when they come back. */
+function remember() {
+  if (all.open || one.open) return;
+  const was = { ...history.state, y: scrollY };
+  if (!viewing) {
+    was.drawn = drawn; delete was.map;
+    if (state.view === 'map' && map) { const { lat, lng } = map.getCenter(); was.map = { at: [lat, lng], zoom: map.getZoom(), y: scrollY, cards: [...cards.values()].filter((c) => c.how !== 'auto').map((c) => [c.p.id, c.how, c.at]) }; }
+  }
+  history.replaceState(was, '');
 }
+function go(id) {
+  const c = !viewing && cards.get(id); if (c && c.how === 'auto') { c.how = 'open'; size(c); mark(c); }
+  remember(); history.pushState({ inside: 1 }, '', `#${id}`); detail(byId(id));
+}
+function detail(p, y = 0) {
+  viewing = p; hint(''); openMenu();
+  const near = places.filter((x) => x !== p).map((x) => ({ x, d: miles(p.at, x.at) })).sort((a, b) => a.d - b.d).slice(0, 8), n = p.photos.length;
+  document.title = `${p.name} · Bay Area Places to Go`;
+  document.body.classList.add('detailing'); document.body.classList.remove('mapping');
+  const tile = (f, i, width) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="Photo ${i + 1} of ${esc(p.name)}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}</button>`;
+  const el = $('#detail'); el.hidden = false;
+  el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${history.state?.inside ? 'Back' : 'All places'}</button></div></div>
+  <div class="wrap"><h1 tabindex="-1">${esc(p.name)}</h1><p class="where">${where(p)}</p>
+  <div class="lead"><div class="hero">${tile(p.photos[0], 0, 960)}</div>
+  <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || p.city, away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div><div id="spot" role="region" aria-label="Map around ${esc(p.name)}"></div></div></div>
+  ${n > 1 ? `<h2>All ${n} photos</h2></div><div class="grid">${p.photos.slice(1).map((f, i) => tile(f, i + 1, 500)).join('')}</div><div class="wrap">` : ''}
+  <h2>Nearby</h2><div class="near">${near.map(({ x, d }) => `<a href="#${x.id}" data-go="${x.id}">${img(x.photos[0], 500, '')}<b>${esc(x.name)}</b><span>${esc(x.city)} · ${far(d)} mi</span></a>`).join('')}</div></div>`;
+  spot?.remove();
+  spot = L.map('spot', { scrollWheelZoom: false, dragging: !matchMedia('(hover: none)').matches, zoomControl: false }).setView(p.at, 14);
+  L.control.zoom({ position: 'topright' }).addTo(spot);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(spot);
+  for (const { x } of near) L.marker(x.at, { icon: dot(x), title: x.name, alt: x.name, riseOnHover: true }).on('click', () => go(x.id)).addTo(spot);
+  L.marker(p.at, { icon: dot(p), title: p.name, alt: p.name, interactive: false, zIndexOffset: 5000 }).addTo(spot)._icon.classList.add('hot');
+  scrollTo({ top: y, behavior: 'instant' }); $('h1', el).focus({ preventScroll: true });
+}
+/** Takes the place's page away and shows the list or map under it again. */
+function closeDetail() {
+  if (!viewing) return;
+  viewing = null; spot?.remove(); spot = null; $('#detail').hidden = true; $('#detail').innerHTML = ''; document.title = TITLE;
+  document.body.classList.remove('detailing'); document.body.classList.toggle('mapping', state.view === 'map');
+  document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`);
+}
+history.scrollRestoration = 'manual';
+addEventListener('pagehide', remember);
+let returning = false;
 function backToMap(m) {
+  returning = true;
   map.setView(m.at, m.zoom, { animate: false });
   for (const [id, how, at] of m.cards) { const p = shown.find((x) => x.id === id); if (!p) continue; const c = show(p, how); c.how = how; c.at = at; size(c); mark(c); }
-  dealCards(); scrollTo({ top: m.y, behavior: 'instant' });
-  history.replaceState(null, '');
-}
-function read(id) {
-  if (!shown.some((p) => p.id === id)) Object.assign(state, { q: '', cat: '', area: '', within: '' });
-  state.view = 'list'; apply();
-  while (!document.getElementById(id) && drawMore());
-  document.getElementById(id)?.scrollIntoView();
+  returning = false; dealCards();
 }
 
 // The photo windows. Each one is a step in the browser history, so Back closes it.
@@ -340,6 +378,12 @@ function fitCats() {
   const a = on.offsetLeft - row.offsetLeft, b = a + on.offsetWidth;
   if (a < row.scrollLeft || b > row.scrollLeft + row.clientWidth) row.scrollLeft = b <= row.clientWidth ? 0 : a - 24;
 }
+/** Opens one of the Filter and View menus and closes the other. */
+function openMenu(menu) { for (const m of document.querySelectorAll('.menu')) { $('.panel', m).hidden = m !== menu; $('button', m).setAttribute('aria-expanded', m === menu); } }
+for (const m of document.querySelectorAll('.menu')) $('button', m).onclick = () => openMenu($('.panel', m).hidden ? m : null);
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu')) openMenu(); });
+document.addEventListener('focusin', (e) => { if (!e.target.closest('.menu')) openMenu(); });
+addEventListener('keydown', (e) => { const m = $('.menu:has([aria-expanded=true])'); if (e.key === 'Escape' && m) { openMenu(); $('button', m).focus(); } });
 function openCats(yes) { $('#all-cats').hidden = !yes; $('#more-cats').setAttribute('aria-expanded', yes); }
 $('#more-cats').onclick = () => openCats($('#all-cats').hidden);
 addEventListener('resize', fitCats);
@@ -347,34 +391,43 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#all-cats').h
 
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#more-cats, #all-cats') || e.target.closest('[data-cat]')) openCats(false);
+  const a = e.target.closest('[data-go]');
+  if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); go(a.dataset.go); return; }
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.size) { photoSize = d.size; localStorage.setItem('photo-size', photoSize); layOut(); return; }
   if (d.turn) { const row = b.parentElement.firstElementChild; row.scrollTo({ left: (Math.round(row.scrollLeft / row.clientWidth) + +d.turn) * (row.clientWidth + parseFloat(getComputedStyle(row).columnGap)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   else if ('all' in d) showAll(byId(d.id));
   else if ('one' in d) showOne(byId(d.id), +d.one);
-  else if (d.map) { if (!shown.some((p) => p.id === d.map)) return; change({ view: 'map' }); pin(d.map); }
+  else if (d.map) {
+    remember(); history.pushState(null, '', location.pathname + location.search); closeDetail(); // Back returns to the list or page this was opened from
+    change({ view: 'map', ...(shown.some((p) => p.id === d.map) ? {} : { q: '', cat: '', area: '', within: '' }) }); pin(d.map);
+  }
+  else if (b.id === 'leave') { if (history.state?.inside) history.back(); else { remember(); history.pushState(null, '', location.pathname + location.search); fromAddress(); } }
   else if (d.pin) pin(d.pin);
-  else if (d.read) leaveMap(d.read);
+  else if (d.read) go(d.read);
   else if ('cat' in d) change({ cat: d.cat === state.cat ? '' : d.cat });
-  else if (b.id === 'clear') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ q: '', cat: '', area: '', within: '' }); }
+  else if (b.id === 'clear' || b.id === 'unfilter') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ area: '', within: '', ...(b.id === 'clear' ? { q: '', cat: '' } : {}) }); if (b.id === 'unfilter') openMenu(); }
 });
 $('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1 : 0); layOut(); };
 addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
 $('#area').onchange = (e) => change({ area: e.target.value });
-$('#size').onchange = (e) => { photoSize = e.target.value; localStorage.setItem('photo-size', photoSize); layOut(); };
 $('#sort').onchange = (e) => useDistance(e.target, 'sort'); $('#within').onchange = (e) => useDistance(e.target, 'within');
 $('#q').oninput = (e) => change({ q: e.target.value });
-new ResizeObserver(([e]) => { document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
+new ResizeObserver(() => { if (viewing) return; document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`); map?.invalidateSize(); }).observe($('#bar'));
 
 function fromAddress() {
-  const h = location.hash.slice(1), id = byId(h) && h, s = new URLSearchParams(id ? '' : h);
+  const h = location.hash.slice(1), was = history.state, s = new URLSearchParams(h);
+  if (byId(h)) return detail(byId(h), was?.y);
+  const asLeft = viewing && drawnFor === location.hash; closeDetail();
+  if (asLeft) { if (state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); } else fill(); scrollTo({ top: was?.y ?? 0, behavior: 'instant' }); return; } // still as it was left
   Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
   if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
-  const was = history.state;
-  if (id ?? was?.read) return read(id || was.read);
   apply();
   if (was?.map && state.view === 'map') backToMap(was.map);
+  while (state.view === 'list' && drawn < was?.drawn && drawMore());
+  if (was?.y) scrollTo({ top: was.y, behavior: 'instant' });
 }
 fetch('data.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => {
   licences = data.licences; const list = data.places;
