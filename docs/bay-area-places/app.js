@@ -1,6 +1,29 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
+// Language: the one chosen here before, or else the browser's first one. Chinese texts replace the English ones, which are also the keys.
+const LANG = (localStorage.getItem('lang') ?? navigator.language ?? 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en', zh = LANG === 'zh';
+const ZH = zh && typeof ZH_TEXTS === 'object' ? ZH_TEXTS : {};
+const tr = (s) => ZH[s] ?? s;
+/** T`See all ${n} photos` looks up "See all {} photos". {0}, {1}... in the Chinese text say where the values go. */
+const T = (s, ...v) => (zh && ZH[s.join('{}')] !== undefined ? ZH[s.join('{}')].replace(/\{(\d)\}/g, (_, i) => v[i]) : s.reduce((a, x, i) => a + v[i - 1] + x));
+const city = (c) => (zh && typeof CITIES === 'object' && CITIES[c]) || c;
+/** A place's name, in Chinese with the English one after it, as on the signs. */
+const named = (p) => esc(p.name) + (p.en && !p.name.includes(p.en) ? ` <small class="en" lang="en">${esc(p.en)}</small>` : '');
+const TITLE = 'Bay Area Places to Go: Sights, Walks and Family Trips'; // of the list and map, wherever the visit began
+function translatePage() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  if (zh) {
+    for (const e of document.querySelectorAll('[data-html]')) e.innerHTML = tr(e.dataset.html);
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) { const x = n.data.trim(); if (x && !n.parentElement.closest('script, noscript') && ZH[x] !== undefined) n.data = n.data.replace(x, () => ZH[x]); }
+    for (const e of document.querySelectorAll('[aria-label], [title], [placeholder]')) for (const a of ['aria-label', 'title', 'placeholder']) if (ZH[e.getAttribute(a)]) e.setAttribute(a, ZH[e.getAttribute(a)]);
+    if (!$('#detail').textContent) document.title = tr(TITLE);
+  }
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === LANG);
+  document.documentElement.classList.remove('pending');
+}
 const CATS = { s: 'Sights', w: 'Walks', f: 'Family & kids', b: 'Beaches', o: 'Activities', g: 'Nature', p: 'Parks', v: 'Views', r: 'Redwoods', a: 'Animals', m: 'Museums', n: 'Towns', h: 'History', e: 'Food & wine' };
+if (zh) for (const k in CATS) CATS[k] = tr(CATS[k]);
 const FEED_STEP = 8;
 
 // Addresses. The list and map are at BASE, with the filters after #. Every place has a page at BASE + id + '/', and every photo at ?photo=code there.
@@ -16,9 +39,9 @@ function asked() {
 }
 /** Phones and tablets open their own share menu. Elsewhere the link is copied. */
 async function share(p, f) {
-  const url = addressOf(p, f), title = f ? `Photo of ${p.name}` : p.name;
+  const url = addressOf(p, f), title = f ? T`Photo of ${p.name}` : p.name;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); note('Link copied', 2500); } catch { note(url); }
+  try { await navigator.clipboard.writeText(url); note(tr('Link copied'), 2500); } catch { note(url); }
 }
 const SHARE = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 12.500V2.500M6.500 5.500 10 2l3.500 3.500M6 8.500H4.500v9h11v-9H14"/></svg>';
 
@@ -35,12 +58,12 @@ const byId = (id) => places.find((p) => p.id === id);
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '');
 
 // Every order starts from the hand-made one, so equal places keep it.
-const SORTS = { near: (a, b) => a.miles - b.miles, name: (a, b) => a.name.localeCompare(b.name), city: (a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name), photos: (a, b) => b.photos.length - a.photos.length };
+const SORTS = { near: (a, b) => a.miles - b.miles, name: (a, b) => a.name.localeCompare(b.name, LANG), city: (a, b) => city(a.city).localeCompare(city(b.city), LANG) || a.name.localeCompare(b.name, LANG), photos: (a, b) => b.photos.length - a.photos.length };
 function miles([y, x], [b, a]) { const rad = Math.PI / 180; return 7917.5 * Math.asin(Math.sqrt(Math.sin(((b - y) * rad) / 2) ** 2 + Math.cos(y * rad) * Math.cos(b * rad) * Math.sin(((a - x) * rad) / 2) ** 2)); }
 const far = (n) => (n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString('en'));
 let here = null, meDot; // the visitor's position stays in this page
 const nearMe = () => !!here && (state.sort === 'near' || !!state.within);
-const away = (p) => (here ? `${far(p.miles)} mi away` : '');
+const away = (p) => (here ? T`${far(p.miles)} mi away` : '');
 let noteOff;
 function note(text, ms = 7000) { const n = $('#note'); (one.open ? one : document.body).append(n); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, ms); }
 function locate() {
@@ -61,7 +84,7 @@ async function useDistance(select, key) {
     delete waiting[key]; box.classList.remove('busy');
     if (e) {
       select.value = state[key];
-      note(e.code === 1 ? 'To use distance, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.');
+      note(tr(e.code === 1 ? 'To use distance, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.'));
       return;
     }
   }
@@ -70,8 +93,8 @@ async function useDistance(select, key) {
 }
 
 function links(p) {
-  const at = encodeURIComponent(`${p.name}, ${p.city}, CA`);
-  return `<a href="https://www.google.com/maps/dir/?api=1&destination=${at}" target="_blank" rel="noopener">Directions</a>${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">Official site</a>` : ''}`;
+  const at = encodeURIComponent(`${p.en ?? p.name}, ${p.city}, CA`);
+  return `<a href="https://www.google.com/maps/dir/?api=1&destination=${at}" target="_blank" rel="noopener">${tr('Directions')}</a>${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">${tr('Official site')}</a>` : ''}`;
 }
 /** Photos shown per place: 8, or in full width as many as fill whole rows. The large photo takes four cells and the last one two. */
 let wide = localStorage.getItem('wide') !== '0';
@@ -94,7 +117,7 @@ function pattern(n, cols) {
 /** All photos of a place on pages that swipe sideways. Full pages share one pattern; what is left over is spread evenly over the last page. */
 function shots(p) {
   const n = p.photos.length, [cols, k] = pattern(n, columns());
-  const tile = (i, size) => `<button type="button" data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="Photo ${i + 1} of ${esc(p.name)}">${img(p.photos[i], 500, '', size)}</button>`;
+  const tile = (i, size) => `<button type="button" data-one="${i}" data-id="${p.id}"${i < k ? '' : ' tabindex="-1"'} aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}">${img(p.photos[i], 500, '', size)}</button>`;
   const run = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i, i)).join('');
   const size = (i) => (cols === 4 ? (i ? '(max-width:720px) 50vw, 25vw' : '(max-width:720px) 100vw, 50vw') : `${Math.round((i ? 100 : 200) / cols)}vw`);
   const pages = [];
@@ -104,7 +127,7 @@ function shots(p) {
     const rows = phone.matches ? Math.min(4, Math.ceil(m / 2)) : Math.min(photoSize === 'compact' ? 2 : 3, Math.ceil(m / (cols * 0.75)));
     pages.push(`<div class="page rest">${run(0, rows, (r) => { const a = at + Math.floor((m * r) / rows), b = at + Math.floor((m * (r + 1)) / rows); return `<div>${run(a, b, (x) => tile(x, `${Math.round(100 / (b - a))}vw`))}</div>`; })}</div>`);
   }
-  return `<div class="strip"><div class="shots">${pages.join('')}</div>${pages.length > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photos of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="More photos of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${pages.length}</span>` : ''}<button type="button" class="all" data-all data-id="${p.id}" aria-label="See all ${n} photos of ${esc(p.name)}">See all ${n} photos</button></div>`;
+  return `<div class="strip"><div class="shots">${pages.join('')}</div>${pages.length > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="${T`Previous photos of ${esc(p.name)}`}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="${T`More photos of ${esc(p.name)}`}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${pages.length}</span>` : ''}<button type="button" class="all" data-all data-id="${p.id}" aria-label="${T`See all ${n} photos of ${esc(p.name)}`}">${T`See all ${n} photos`}</button></div>`;
 }
 const CHEVRON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg>';
 /** Loads the photos on the next page before it is reached. */
@@ -120,11 +143,12 @@ function turned(row) {
 document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('shots')) turned(e.target); }, { capture: true, passive: true });
 for (const t of ['pointerover', 'touchstart']) document.addEventListener(t, (e) => { const row = e.target.closest?.('.strip')?.firstElementChild; if (row) turned(row); }, { passive: true });
 
-const where = (p) => `${esc(p.city === p.region ? p.city : `${p.city}, ${p.region}`)} · ${[...p.cats].map((c) => CATS[c]).join(', ')}`;
+const kindsOf = (p) => [...p.cats].map((c) => CATS[c]).join(zh ? '、' : ', ');
+const where = (p) => `${esc(p.city === p.region ? city(p.city) : zh ? `${city(p.region)} ${city(p.city)}` : `${p.city}, ${p.region}`)} · ${kindsOf(p)}`;
 function card(p) {
   return `<article class="place" id="${p.id}">
-  <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${esc(p.name)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
-  <div class="acts"><a href="${p.id}/" data-go="${p.id}" aria-label="Details of ${esc(p.name)}">Details</a><button type="button" data-map="${p.id}">On the map</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="Share" aria-label="Share ${esc(p.name)}">${SHARE}</button></div></div>
+  <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${named(p)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p></div>
+  <div class="acts"><a href="${p.id}/" data-go="${p.id}" aria-label="${T`Details of ${esc(p.name)}`}">${tr('Details')}</a><button type="button" data-map="${p.id}">${tr('On the map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div></div>
   ${shots(p)}
 </article>`;
 }
@@ -155,20 +179,20 @@ function fill() { if (!viewing && state.view === 'list' && drawMore()) requestAn
 
 const fits = (p, s) => (!s.within || p.miles <= +s.within) && (!s.cat || p.kinds.has(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w) || (w.length > 3 && !/\s/.test(s.q.trim()) && p.tags.some((k) => kinds[k].words.some((x) => x.startsWith(w)))));
 // Playgrounds nobody has a free photo of: a plain list under the places and small dots on the map, with the Playgrounds category or a search for one.
-let grounds, groundLayer; const PLAY = /\bplay ?grounds?\b/g;
-const forPlay = (s) => s.cat === 'playgrounds' || (!s.cat && /\bplay ?ground/.test(plain(s.q)));
+let grounds, groundLayer; const PLAY = /\bplay ?grounds?\b|游乐场|遊樂場/g;
+const forPlay = (s) => s.cat === 'playgrounds' || (!s.cat && /\bplay ?ground|游乐场|遊樂場/.test(plain(s.q)));
 function otherGrounds() {
   if (!forPlay(state)) return [];
-  if (!grounds) { grounds = []; fetch('playgrounds.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((list) => { grounds = list.map(([name, lat, lon, street, city, region]) => ({ name, at: [lat, lon], city, region, addr: [street, city].filter(Boolean).join(', '), text: plain(`${name} ${street} ${city} ${region}`) })); if (forPlay(state) && !viewing) apply(); }, () => { grounds = null; }); return []; }
+  if (!grounds) { grounds = []; fetch('playgrounds.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((list) => { grounds = list.map(([name, lat, lon, street, town, region]) => ({ name, at: [lat, lon], city: town, region, addr: [street, town].filter(Boolean).join(', '), text: plain(`${name} ${street} ${town} ${region} ${zh ? city(town) + city(region) : ''}`) })); if (forPlay(state) && !viewing) apply(); }, () => { grounds = null; }); return []; }
   if (here) for (const g of grounds) g.miles = miles(here, g.at);
   const words = plain(state.q).replace(PLAY, ' ').split(/\s+/), list = grounds.filter((g) => (!state.within || g.miles <= +state.within) && (!state.area || state.area === g.region || state.area === `${g.region}/${g.city}`) && words.every((w) => g.text.includes(w)));
   return here && nearMe() ? list.sort((a, b) => a.miles - b.miles) : list;
 }
-const directions = (g) => `<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${g.at}" target="_blank" rel="noopener">Directions</a>`;
+const directions = (g) => `<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${g.at}" target="_blank" rel="noopener">${tr('Directions')}</a>`;
 let allGrounds = ''; const asking = () => [state.q, state.cat, state.area, state.within].join('|');
 function drawOthers() {
   const list = otherGrounds(), few = list.length > 90 && allGrounds !== asking() ? list.slice(0, 60) : list, box = $('#others'); box.hidden = !list.length;
-  box.innerHTML = list.length ? `<h2>${list.length} more ${list.length === 1 ? 'playground' : 'playgrounds'}</h2><p>We have no photos of these yet.</p><ul>${few.map((g) => `<li><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span><span class="acts"><button type="button" data-play="${grounds.indexOf(g)}">On the map</button>${directions(g)}</span></li>`).join('')}</ul>${few === list ? '' : `<button type="button" id="all-grounds">Show all ${list.length}</button>`}` : '';
+  box.innerHTML = list.length ? `<h2>${list.length === 1 ? tr('1 more playground') : T`${list.length} more playgrounds`}</h2><p>${tr('We have no photos of these yet.')}</p><ul>${few.map((g) => `<li><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span><span class="acts"><button type="button" data-play="${grounds.indexOf(g)}">${tr('On the map')}</button>${directions(g)}</span></li>`).join('')}</ul>${few === list ? '' : `<button type="button" id="all-grounds">${T`Show all ${list.length}`}</button>`}` : '';
   return list;
 }
 const groundCard = (g) => `<div class="ground"><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span>${directions(g)}</div>`;
@@ -180,8 +204,8 @@ function dotGrounds(list) {
 function apply() {
   shown = places.filter((p) => fits(p, state)); if (SORTS[state.sort]) shown.sort(SORTS[state.sort]); drawn = 0;
   const others = drawOthers();
-  $('#feed').innerHTML = shown.length || others.length ? '' : '<div class="none"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
-  $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : '';
+  $('#feed').innerHTML = shown.length || others.length ? '' : `<div class="none"><p>${tr('No places match all of these filters.')}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`;
+  $('#count').textContent = shown.length ? shown.length === 1 ? tr('1 place') : T`${shown.length} places` : '';
   fillCats();
   for (const b of document.querySelectorAll('#cats [data-cat], #all-cats [data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
   $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value;
@@ -249,8 +273,8 @@ function show(p, how) {
   let c = cards.get(p.id);
   if (c) { if (how === 'open') focusOn(c); return c; }
   const box = document.createElement('div'), n = p.photos.length;
-  box.innerHTML = `<div class="strip"><div class="shots" role="link" tabindex="0" aria-label="Details of ${esc(p.name)}">${p.photos.map((f, i) => `<div class="slide"><img ${i ? 'data-' : ''}srcset="${[500, 960, 1280].filter((w, j) => !j || f[1] > w).map((w) => `${photo(f, w)} ${Math.min(w, f[1])}w`).join(',')}" sizes="${slideWidth(f, cardWidth(how))}px" alt="${esc(p.name)}, photo ${i + 1}" decoding="async"></div>`).join('')}</div>${n > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photo of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="Next photo of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${n}</span>` : ''}</div>
-  <div class="about"><b>${esc(p.name)}</b><div class="more"><p>${esc(p.addr || p.city)}</p><p class="way">${away(p)}</p></div></div>`;
+  box.innerHTML = `<div class="strip"><div class="shots" role="link" tabindex="0" aria-label="${T`Details of ${esc(p.name)}`}">${p.photos.map((f, i) => `<div class="slide"><img ${i ? 'data-' : ''}srcset="${[500, 960, 1280].filter((w, j) => !j || f[1] > w).map((w) => `${photo(f, w)} ${Math.min(w, f[1])}w`).join(',')}" sizes="${slideWidth(f, cardWidth(how))}px" alt="${T`${esc(p.name)}, photo ${i + 1}`}" decoding="async"></div>`).join('')}</div>${n > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="${T`Previous photo of ${esc(p.name)}`}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="${T`Next photo of ${esc(p.name)}`}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${n}</span>` : ''}</div>
+  <div class="about"><b>${named(p)}</b><div class="more"><p>${esc(p.addr || city(p.city))}</p><p class="way">${away(p)}</p></div></div>`;
   c = { p, how, at: 0, pop: L.popup({ autoClose: false, closeOnClick: false, autoPan: how === 'open' && !returning, autoPanPadding: [16, 16], minWidth: 0, maxWidth: 400, offset: [0, 5 - dotSize() / 2] }).setLatLng(p.at).setContent(box) };
   cards.set(p.id, c);
   c.pop.on('remove', () => { if (cards.get(p.id) !== c) return; cards.delete(p.id); closed.add(p.id); mark(c, false); dealCards(); }); // its own close button
@@ -314,7 +338,7 @@ function dealCards() {
   const taken = [], room = (c, w, h) => { const { x, y } = map.latLngToContainerPoint(c.at); return { l: x - w / 2, r: x + w / 2, t: y - d / 2 - 14 - h, b: y - d / 2 }; };
   const clash = (a) => taken.some((b) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 6 && b.t < a.b + 6);
   for (const c of cards.values()) if (c.how !== 'auto') { if (c.width !== cardWidth(c.how) || c.pop.options.offset[1] !== 5 - d / 2) size(c); taken.push(room(c.p, c.width, c.pop.getContent().offsetHeight)); }
-  const w = cardWidth('auto'), h = w * 0.66 + (w < 210 ? 42 : here ? 90 : 68), want = new Set();
+  const w = cardWidth('auto'), h = w * 0.66 + (w < 210 ? 42 : (here ? 90 : 68) + (zh ? 20 : 0)), want = new Set();
   if (zoom >= CARDS_FROM) {
     const open = (p) => cards.get(p.id)?.how === 'auto';
     for (const p of [...shown.filter(open), ...shown.filter((p) => !cards.has(p.id) && !closed.has(p.id))]) {
@@ -338,7 +362,7 @@ function hint(id) {
   if (inside) (pins.getVisibleParent(m) ?? m)._icon?.classList.add('hot');
   const c = cards.get(id); if (c?.how === 'open' && inside) { c.pop.getElement().classList.add('hot'); return; }
   const el = document.createElement('div'); el.id = 'hint'; el.className = inside ? '' : 'far'; el.style.width = `${cardWidth('open')}px`;
-  el.innerHTML = `<div>${img(p.photos[0], 500, '').replace('lazy', 'eager')}<p><b>${esc(p.name)}</b>${esc(p.addr || p.city)}${here ? `<span class="way">${away(p)}</span>` : ''}</p></div><i></i>`;
+  el.innerHTML = `<div>${img(p.photos[0], 500, '').replace('lazy', 'eager')}<p><b>${named(p)}</b>${esc(p.addr || city(p.city))}${here ? `<span class="way">${away(p)}</span>` : ''}</p></div><i></i>`;
   map.getContainer().append(el);
   const w = el.offsetWidth, h = el.offsetHeight, gap = dotSize() / 2 + 13, fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   let cx, cy, ax, ay, turn; // the middle of the card, the arrow, and where it points
@@ -411,7 +435,7 @@ function drawMap(others = otherGrounds()) {
   dotGrounds(others);
   const set = shown.map((p) => p.id).sort().join() + (shown.length ? '' : others.map((g) => g.name).join()) + nearMe() + state.within, sameSet = set === mapped; mapped = set;
   hint(''); map.invalidateSize();
-  meDot?.remove(); meDot = nearMe() ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip('You are here')]).addTo(map) : null;
+  meDot?.remove(); meDot = nearMe() ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip(tr('You are here'))]).addTo(map) : null;
   for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
   const now = pinned + shown.map((p) => p.id).join();
   if (now !== pinsFor) { // the same places in the same order are left alone
@@ -424,7 +448,7 @@ function drawMap(others = otherGrounds()) {
       return m;
     }));
   }
-  $('#side').innerHTML = (here || !shown.length ? '' : '<button type="button" id="ask">Show distance from you</button>') + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '', listSizes())}<span><b>${esc(p.name)}</b><span class="spot">${esc(p.city)}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${[...p.cats].map((c) => CATS[c]).join(', ')}</span></span></button>`).join('') + (others.length ? `<p class="dots">${others.length} more ${others.length === 1 ? 'playground is a green dot' : 'playgrounds are green dots'} on the map.</p>` : '') + (shown.length || others.length ? '' : '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>') + '<p id="nowhere" hidden>No places in this part of the map. Move or zoom out to find some.</p>';
+  $('#side').innerHTML = (here || !shown.length ? '' : `<button type="button" id="ask">${tr('Show distance from you')}</button>`) + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '', listSizes())}<span><b>${named(p)}</b><span class="spot">${esc(city(p.city))}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${kindsOf(p)}</span></span></button>`).join('') + (others.length ? `<p class="dots">${others.length === 1 ? tr('1 more playground is a green dot on the map.') : T`${others.length} more playgrounds are green dots on the map.`}</p>` : '') + (shown.length || others.length ? '' : `<div class="none wrap"><p>${tr('No places match all of these filters.')}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`) + `<p id="nowhere" hidden>${tr('No places in this part of the map. Move or zoom out to find some.')}</p>`;
   $('#side').scrollTo(0, 0);
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
   if ((shown.length || others.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : (shown.length ? shown : others).map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
@@ -433,7 +457,6 @@ function drawMap(others = otherGrounds()) {
 function pin(id) { hint(''); const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); show(m.place, 'open'); }
 // Every place has a page of its own, at #its-id. The list or map stays as it was underneath, so Back returns to the same spot.
 let viewing = null, drawnFor = null, spot;
-const TITLE = 'Bay Area Places to Go: Sights, Walks and Family Trips'; // of the list and map, wherever the visit began
 /** Notes in the browser history where the visitor is, for when they come back. */
 function remember() {
   if (all.open || one.open) return;
@@ -448,28 +471,29 @@ function go(id) {
   const c = !viewing && cards.get(id); if (c && c.how === 'auto') { blur(); c.how = 'open'; size(c); mark(c); }
   remember(); history.pushState({ inside: 1 }, '', addressOf(byId(id))); detail(byId(id));
 }
+const load = (file) => fetch(file, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); });
 let guides, fetched;
 /** The longer texts of the places' own pages are fetched once, when the first one opens. */
-const getGuides = () => fetched ??= fetch('guides.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((g) => { guides = g; }, () => { fetched = null; });
+const getGuides = () => fetched ??= Promise.all([load('guides.json'), zh && load('zh-guides.json').catch(() => ({}))]).then(([g, c]) => { guides = { ...g, ...c }; }, () => { fetched = null; });
 function guide(p) {
   const g = guides?.[p.id]; if (!g) return '';
   const list = (title, items) => `<div><h2>${title}</h2><ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-  return `<div><h2>About</h2><p>${esc(g[0])}</p></div>${list('What to see', g[1])}${list('Things to do', g[2])}<div><h2>Good to know</h2><p>${esc(g[3])}</p></div>`;
+  return `<div><h2>${tr('About')}</h2><p>${esc(g[0])}</p></div>${list(tr('What to see'), g[1])}${list(tr('Things to do'), g[2])}<div><h2>${tr('Good to know')}</h2><p>${esc(g[3])}</p></div>`;
 }
 function detail(p, y = 0) {
   viewing = p; hint(''); openMenu();
   const near = places.filter((x) => x !== p).map((x) => ({ x, d: miles(p.at, x.at) })).sort((a, b) => a.d - b.d).slice(0, 8), n = p.photos.length;
-  document.title = `${p.name} · Bay Area Places to Go`;
+  document.title = `${p.name} · ${tr('Bay Area Places to Go')}`;
   document.body.classList.add('detailing'); document.body.classList.remove('mapping');
-  const tile = (f, i, width) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="Photo ${i + 1} of ${esc(p.name)}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}</button>`;
+  const tile = (f, i, width) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}</button>`;
   const el = $('#detail'); el.hidden = false;
-  el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${history.state?.inside ? 'Back' : 'All places'}</button></div></div>
-  <div class="wrap"><h1 tabindex="-1">${esc(p.name)}</h1><p class="where">${where(p)}</p>${p.tags.length ? `<div class="labels" role="group" aria-label="Categories of this place">${p.tags.map((k) => `<button type="button" data-kind="${k}">${esc(kinds[k].name)}</button>`).join('')}</div>` : ''}
+  el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${tr(history.state?.inside ? 'Back' : 'All places')}</button><div class="lang" role="group" aria-label="${tr('Language')}">${[['en', 'English'], ['zh', '中文']].map(([k, x]) => `<button type="button" data-lang="${k}" lang="${k}" aria-pressed="${k === LANG}">${x}</button>`).join('')}</div></div></div>
+  <div class="wrap"><h1 tabindex="-1">${named(p)}</h1><p class="where">${where(p)}</p>${p.tags.length ? `<div class="labels" role="group" aria-label="${tr('Categories of this place')}">${p.tags.map((k) => `<button type="button" data-kind="${k}">${esc(kinds[k].name)}</button>`).join('')}</div>` : ''}
   <div class="lead"><div class="hero">${tile(p.photos[0], 0, 960)}</div>
-  <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || p.city, away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="Share" aria-label="Share ${esc(p.name)}">${SHARE}</button></div><div id="spot" role="region" aria-label="Map around ${esc(p.name)}"></div></div></div>
+  <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || city(p.city), away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">${tr('On the map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div><div id="spot" role="region" aria-label="${T`Map around ${esc(p.name)}`}"></div></div></div>
   <div class="guide">${guide(p)}</div>
-  ${n > 1 ? `<h2>All ${n} photos</h2></div><div class="grid">${p.photos.slice(1).map((f, i) => tile(f, i + 1, 500)).join('')}</div><div class="wrap">` : ''}
-  <h2>Nearby</h2><div class="near">${near.map(({ x, d }) => `<a href="${x.id}/" data-go="${x.id}">${img(x.photos[0], 500, '')}<b>${esc(x.name)}</b><span>${esc(x.city)} · ${far(d)} mi</span></a>`).join('')}</div></div>`;
+  ${n > 1 ? `<h2>${T`All ${n} photos`}</h2></div><div class="grid">${p.photos.slice(1).map((f, i) => tile(f, i + 1, 500)).join('')}</div><div class="wrap">` : ''}
+  <h2>${tr('Nearby')}</h2><div class="near">${near.map(({ x, d }) => `<a href="${x.id}/" data-go="${x.id}">${img(x.photos[0], 500, '')}<b>${named(x)}</b><span>${esc(city(x.city))} · ${T`${far(d)} mi`}</span></a>`).join('')}</div></div>`;
   spot?.remove();
   spot = L.map('spot', { scrollWheelZoom: false, dragging: !matchMedia('(hover: none)').matches, zoomControl: false }).setView(p.at, 14);
   L.control.zoom({ position: 'topright' }).addTo(spot);
@@ -482,7 +506,7 @@ function detail(p, y = 0) {
 /** Takes the place's page away and shows the list or map under it again. */
 function closeDetail() {
   if (!viewing) return;
-  viewing = null; spot?.remove(); spot = null; $('#detail').hidden = true; $('#detail').innerHTML = ''; document.title = TITLE;
+  viewing = null; spot?.remove(); spot = null; $('#detail').hidden = true; $('#detail').innerHTML = ''; document.title = tr(TITLE);
   document.body.classList.remove('detailing'); document.body.classList.toggle('mapping', state.view === 'map');
   document.documentElement.style.setProperty('--bar', `${$('#bar').offsetHeight}px`);
 }
@@ -500,8 +524,8 @@ function backToMap(m) {
 let open = null; // { p, i }
 const all = $('#all'), one = $('#one');
 function showAll(p) {
-  $('#all-title').textContent = `${p.name}: ${p.photos.length} photos`;
-  $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="Photo ${i + 1} of ${esc(p.name)}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}</button>`).join('');
+  $('#all-title').textContent = T`${p.name}: ${p.photos.length} photos`;
+  $('.grid', all).innerHTML = p.photos.map((f, i) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="${T`Photo ${i + 1} of ${esc(p.name)}`}" style="aspect-ratio:${f[1]}/${f[2]}">${img(f, 500, '')}</button>`).join('');
   remember(); all.showModal(); all.scrollTop = 0; history.pushState({ box: 1 }, '');
 }
 function showOne(p, i) {
@@ -509,16 +533,16 @@ function showOne(p, i) {
   const current = () => open?.p === p && open.i === i;
   open = { p, i }; one.classList.remove('lost');
   const pic = $('img', one); pic.onerror = () => { if (current() && navigator.onLine) lose(p); };
-  pic.src = photo(f, 500); pic.alt = `${p.name}, photo ${i + 1} of ${p.photos.length}`;
+  pic.src = photo(f, 500); pic.alt = T`${p.name}, photo ${i + 1} of ${p.photos.length}`;
   const big = new Image(); big.src = photo(f, innerWidth * devicePixelRatio > 1400 ? 1920 : 1280); big.onload = () => { if (current()) { one.classList.remove('lost'); pic.src = big.src; } };
-  $('.credit', one).innerHTML = `<span><a href="${p.id}/" data-place="${p.id}">${esc(p.name)}</a>, ${i + 1} of ${p.photos.length}</span><span>Photo: <a href="${esc(page)}" target="_blank" rel="noopener">${esc(by)}</a>, ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</span>`;
+  $('.credit', one).innerHTML = `<span><a href="${p.id}/" data-place="${p.id}">${esc(p.name)}</a>${T`, ${i + 1} of ${p.photos.length}`}</span><span>${tr('Photo:')} <a href="${esc(page)}" target="_blank" rel="noopener">${esc(by)}</a>, ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</span>`;
   const at = addressOf(p, f), here = asked();
   if (!one.open) { if (here.p !== p || here.code !== codeOf(f)) { remember(); history.pushState({ box: 1 }, '', at); } one.showModal(); } else history.replaceState(history.state, '', at);
 }
 /** In place of a photo that is gone from this site or from Wikimedia Commons. */
 function lose(p) {
   open ??= { p, i: -1 }; one.classList.add('lost'); one.classList.toggle('unknown', open.i < 0);
-  $('.gone', one).innerHTML = `<h2>Photo not found</h2><p>This photo of ${esc(p.name)} may have been deleted.</p><button type="button" data-place="${p.id}">Go to ${esc(p.name)}</button>`;
+  $('.gone', one).innerHTML = `<h2>${tr('Photo not found')}</h2><p>${T`This photo of ${esc(p.name)} may have been deleted.`}</p><button type="button" data-place="${p.id}">${T`Go to ${esc(p.name)}`}</button>`;
   if (open.i < 0) $('.credit', one).innerHTML = '';
   if (!one.open) one.showModal();
 }
@@ -552,13 +576,13 @@ const chip = (c, name, more = '') => `<button type="button" data-cat="${c}"${mor
 /** The line of categories: right after the chosen one come its detailed ones. More lists everything. */
 function drawCats() {
   const count = (c) => places.filter((p) => p.kinds.has(c)).length, groups = Object.keys(CATS).filter(count);
-  $('#all-cats').innerHTML = '<div>' + chip('', 'All places') + groups.map((g) => `<section><h2>${chip(g, CATS[g])}</h2>${inGroup(g).map(([k, { name }]) => chip(k, name).replace('</button>', ` <small>${count(k)}</small></button>`)).join('')}</section>`).join('') + '</div>';
+  $('#all-cats').innerHTML = '<div>' + chip('', tr('All places')) + groups.map((g) => `<section><h2>${chip(g, CATS[g])}</h2>${inGroup(g).map(([k, { name }]) => chip(k, name).replace('</button>', ` <small>${count(k)}</small></button>`)).join('')}</section>`).join('') + '</div>';
   fillCats();
 }
 function fillCats() {
   const open = kinds[state.cat]?.group ?? state.cat, row = $('#cats'); if (row.dataset.open === open) return;
   row.dataset.open = open;
-  row.innerHTML = chip('', 'All') + Object.keys(CATS).filter((g) => places.some((p) => p.kinds.has(g))).map((g) => chip(g, CATS[g], g === open ? ' aria-expanded="true"' : '') + (g === open ? inGroup(g).map(([k, { name }]) => chip(k, name, ' class="fine"')).join('') : '')).join('');
+  row.innerHTML = chip('', tr('All')) + Object.keys(CATS).filter((g) => places.some((p) => p.kinds.has(g))).map((g) => chip(g, CATS[g], g === open ? ' aria-expanded="true"' : '') + (g === open ? inGroup(g).map(([k, { name }]) => chip(k, name, ' class="fine"')).join('') : '')).join('');
 }
 /** Keeps the chosen category in sight. */
 function fitCats() {
@@ -584,6 +608,7 @@ document.addEventListener('click', (e) => {
   if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); go(a.dataset.go); return; }
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.lang) { if (d.lang !== LANG) { localStorage.setItem('lang', d.lang); remember(); location.reload(); } return; } // comes back to the same spot
   if (b.id === 'all-grounds') { allGrounds = asking(); drawOthers(); return; }
   if (d.play) { const g = grounds[d.play]; remember(); history.pushState(null, '', BASE); state.view = 'map'; apply(); map.setView(g.at, 15, { animate: false }); g.dot.openPopup(); return; }
   if (d.share) { share(byId(d.share)); return; }
@@ -599,7 +624,7 @@ document.addEventListener('click', (e) => {
     change({ view: 'map', ...(shown.some((p) => p.id === d.map) ? {} : { q: '', cat: '', area: '', within: '' }) }); pin(d.map);
   }
   else if (d.kind) { remember(); history.pushState(null, '', BASE); closeDetail(); change({ cat: d.kind, q: '', area: '', within: '' }); }
-  else if (b.id === 'ask') { b.classList.add('busy'); locate().then(apply, (e) => { b.classList.remove('busy'); note(e.code === 1 ? 'To show distances, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.'); }); }
+  else if (b.id === 'ask') { b.classList.add('busy'); locate().then(apply, (e) => { b.classList.remove('busy'); note(tr(e.code === 1 ? 'To show distances, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.')); }); }
   else if (b.id === 'leave') { if (history.state?.inside) history.back(); else { remember(); history.pushState(null, '', BASE); fromAddress(); } }
   else if (d.pin) pin(d.pin);
   else if (d.read) go(d.read);
@@ -608,7 +633,7 @@ document.addEventListener('click', (e) => {
 });
 let folded = localStorage.getItem('list-folded') === '1';
 function fold() {
-  $('#mapview').classList.toggle('folded', folded); const b = $('#fold'); b.setAttribute('aria-expanded', !folded); b.setAttribute('aria-label', folded ? 'Show the list' : 'Hide the list');
+  $('#mapview').classList.toggle('folded', folded); const b = $('#fold'); b.setAttribute('aria-expanded', !folded); b.setAttribute('aria-label', tr(folded ? 'Show the list' : 'Hide the list'));
   if (map && !viewing && state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); }
 }
 $('#fold').innerHTML = CHEVRON; $('#fold').onclick = () => { folded = !folded; localStorage.setItem('list-folded', folded ? 1 : 0); fold(); }; fold();
@@ -642,18 +667,19 @@ function fromAddress() {
   while (state.view === 'list' && drawn < was?.drawn && drawMore());
   if (was?.y) scrollTo({ top: was.y, behavior: 'instant' });
 }
-fetch('data.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => {
+translatePage();
+Promise.all([load('data.json'), zh ? load('zh.json').catch(() => ({})) : {}]).then(([data, chinese]) => {
   licences = data.licences; circles = data.circles ?? []; const list = data.places;
   if (circles[0]) document.documentElement.style.setProperty('--circles', circlesFrom('circles')[1]);
-  for (const [group, key, name] of data.kinds) kinds[key] = { group, name, words: plain(name).split(/\W+/) };
-  places = list.map((p, n) => ({ ...p, n, kinds: new Set([...p.cats, ...p.tags, ...p.tags.map((k) => kinds[k].group)]), text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
+  for (const [group, key, name] of data.kinds) kinds[key] = { group, name: tr(name), words: plain(name).split(/\W+/) };
+  places = list.map((p, n) => ({ ...p, n, ...(chinese[p.id] && { en: p.name, name: chinese[p.id][0], desc: chinese[p.id][1] }), kinds: new Set([...p.cats, ...p.tags, ...p.tags.map((k) => kinds[k].group)]), text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c]), ...(zh ? [chinese[p.id], city(p.city), city(p.region), p.tags.map((k) => kinds[k].name)].flat() : [])].join(' ')) }));
   drawCats();
-  const areas = {};
+  const areas = {}, area = (c) => esc(city(c) === c ? c : `${city(c)} ${c}`);
   for (const p of places) (areas[p.region] ??= new Set()).add(p.city);
-  $('#area').innerHTML = `<option value="">All locations</option>${Object.entries(areas).map(([r, set]) => (set.size === 1 && set.has(r) ? `<option>${esc(r)}</option>` : `<optgroup label="${esc(r)}"><option value="${esc(r)}">All of ${esc(r)}</option>${[...set].sort().map((c) => `<option value="${esc(`${r}/${c}`)}">${esc(c)}</option>`).join('')}</optgroup>`)).join('')}`;
+  $('#area').innerHTML = `<option value="">${tr('All locations')}</option>${Object.entries(areas).map(([r, set]) => (set.size === 1 && set.has(r) ? `<option value="${esc(r)}">${area(r)}</option>` : `<optgroup label="${area(r)}"><option value="${esc(r)}">${T`All of ${esc(city(r))}`}</option>${[...set].sort().map((c) => `<option value="${esc(`${r}/${c}`)}">${area(c)}</option>`).join('')}</optgroup>`)).join('')}`;
   layOut();
   fromAddress();
   // Visitors who already allowed their location see distances right away.
   navigator.permissions?.query({ name: 'geolocation' }).then((x) => { if (x.state === 'granted' && !here) locate().then(() => { if (!viewing && !scrollY) apply(); }, () => {}); }, () => {});
   moreSeen.observe($('#more'));
-}).catch((e) => { console.error(e); $('#count').textContent = 'The places could not be loaded. Please reload the page.'; });
+}).catch((e) => { console.error(e); $('#count').textContent = tr('The places could not be loaded. Please reload the page.'); });

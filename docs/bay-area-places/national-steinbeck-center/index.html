@@ -15,11 +15,12 @@
 <meta property="og:image" content="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/National_Steinbeck_Center_-_Salinas%2C_California.jpg/1280px-National_Steinbeck_Center_-_Salinas%2C_California.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#b8351f">
+<script>if (/^zh/i.test(localStorage.getItem('lang') ?? navigator.language)) { document.documentElement.lang = 'zh-CN'; document.documentElement.classList.add('pending'); }</script>
 <link rel="icon" href="icon.svg">
 <link rel="preconnect" href="https://upload.wikimedia.org">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
-<link rel="stylesheet" href="style.css?c9c4f6d1">
+<link rel="stylesheet" href="style.css?4cfa1985">
 </head>
 <body class="detailing">
 <script>if (/[#&]view=map\b/.test(location.hash)) document.body.classList.add('mapping');</script>
@@ -29,6 +30,7 @@
     <path fill="currentColor" d="M0 158h1200v9H0zM318 10h8v190h-8zM334 10h8v190h-8zM318 40h24v7h-24zM318 78h24v7h-24zM318 118h24v7h-24zM898 10h8v190h-8zM914 10h8v190h-8zM898 40h24v7h-24zM898 78h24v7h-24zM898 118h24v7h-24z"/>
   </svg>
   <div class="wrap">
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
     <a class="home" href="https://oftensoft.com/">OftenSoft</a>
     <h1>Bay Area places to go</h1>
     <p>Sights, walks and family days out, with real photos.</p>
@@ -41,7 +43,7 @@
       <div class="panel" id="filters" role="group" aria-label="Filter" hidden><label>Location<select id="area"></select></label><label id="ranging">Distance from you<select id="within"><option value="">Any distance</option><option value="2">2 miles</option><option value="5">5 miles</option><option value="10">10 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select></label><button type="button" id="unfilter" hidden>Clear filters</button></div></div>
     <label id="sorting" title="Sort by"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 16V4M2.500 7.500 6 4l3.500 3.500M14 4v12M10.500 12.500 14 16l3.500-3.500"/></svg><select id="sort" aria-label="Sort by"><option value="">Top picks</option><option value="near">Nearest to me</option><option value="name">Name A–Z</option><option value="city">City A–Z</option><option value="photos">Most photos</option></select></label>
     <div class="menu" id="viewing"><button type="button" aria-expanded="false" aria-controls="looks"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5"/><path d="M2 10h16M10 3v14"/></svg><span class="word">View</span></button>
-      <div class="panel" id="looks" role="group" aria-label="View" hidden><div id="marking" role="group" aria-label="Places on the map"><span>Places on the map</span><div class="sizes"><button type="button" data-marker="photos">Photos</button><button type="button" data-marker="pins">Pins</button></div></div><div id="grounds" role="group" aria-label="Map style"><span>Map style</span><div class="sizes"><button type="button" data-ground="map">Map</button><button type="button" data-ground="satellite">Satellite</button></div></div><div id="listing" role="group" aria-label="Photos in the list"><span>Photos in the list</span><div class="sizes"><button type="button" data-list="normal">Normal</button><button type="button" data-list="large">Large</button></div></div><button type="button" id="inview" role="switch" aria-checked="false">List only places in view<i></i></button><div id="sizing" role="group" aria-label="Photo size"><span>Photo size</span><div class="sizes"><button type="button" data-size="large">Large</button><button type="button" data-size="medium">Medium</button><button type="button" data-size="compact">Compact</button></div></div><button type="button" id="wide" role="switch" aria-checked="true">Full width<i></i></button></div></div>
+      <div class="panel" id="looks" role="group" aria-label="View" hidden><div id="marking" role="group" aria-label="Places on the map"><span>Places on the map</span><div class="sizes"><button type="button" data-marker="photos">Photos</button><button type="button" data-marker="pins">Pins</button></div></div><div id="grounds" role="group" aria-label="Map style"><span>Map style</span><div class="sizes"><button type="button" data-ground="map">Map</button><button type="button" data-ground="satellite">Satellite</button></div></div><div id="listing" role="group" aria-label="Photos in the list"><span>Photos in the list</span><div class="sizes"><button type="button" data-list="normal">Normal</button><button type="button" data-list="large">Large</button></div></div><button type="button" id="inview" role="switch" aria-checked="false">List only places in view<i></i></button><div id="sizing" role="group" aria-label="Photo size"><span>Photo size</span><div class="sizes"><button type="button" data-size="large">Large</button><button type="button" data-size="medium">Medium</button><button type="button" data-size="compact">Compact</button></div></div><button type="button" id="wide" role="switch" aria-checked="true">Full width<i></i></button><div id="speaking" role="group" aria-label="Language"><span>Language</span><div class="sizes"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div></div></div></div>
     <div class="views" role="group" aria-label="View"><button type="button" id="to-list" aria-pressed="true"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h.01M7 5h10M3 10h.01M7 10h10M3 15h.01M7 15h10"/></svg><span class="word">List</span></button><button type="button" id="to-map" aria-pressed="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m2.500 5.500 5-2.500 5 2.500 5-2.500v11.500L12.500 17l-5-2.500-5 2.500zM7.500 3v11.500M12.500 5.500V17"/></svg><span class="word">Map</span></button></div>
   </div>
   <div class="tags">
@@ -56,7 +58,7 @@
   <section id="detail" aria-label="Place"><div class="wrap"><h1>National Steinbeck Center</h1><p class="where">1 Main St, Salinas, CA 93901</p><p class="desc">A museum about author John Steinbeck in his hometown, with the camper from Travels with Charley.</p></div></section>
 </main>
 <footer><div class="wrap">
-  <p>Photos are from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> under free licenses. Open a photo to see who took it. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+  <p data-html="credits">Photos are from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> under free licenses. Open a photo to see who took it. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
   <p>Hours, tickets and access change, so check the official site before you go.</p>
   <p><a href="https://oftensoft.com/">More from OftenSoft</a></p>
 </div></footer>
@@ -66,6 +68,7 @@
 <noscript><p class="wrap">This page needs JavaScript to show the places.</p></noscript>
 <script src="lib/leaflet.js" defer></script>
 <script src="lib/leaflet.markercluster.js" defer></script>
-<script src="app.js?ede631c6" defer></script>
+<script src="zh.js?93fec3b8" defer></script>
+<script src="app.js?597e0ea8" defer></script>
 </body>
 </html>

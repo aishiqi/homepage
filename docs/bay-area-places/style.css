@@ -234,3 +234,12 @@ footer { background: light-dark(#17252b, #0c0f10); color: #dbe4e7; padding-block
 .dots { margin: 0; padding: 14px; font-size: 15px; } @media (max-width: 720px) { .dots { flex: 0 0 190px; align-self: center; } }
 .leaflet-popup .ground { width: max-content; min-width: 150px; max-width: 250px; } .ground b { font-weight: 600; }
 #all-grounds { margin-top: 18px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 23px; background: var(--hush); }
+
+/* Languages */
+.lang { display: flex; gap: 4px; } .lang button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: none; color: inherit; font: 15px system-ui, sans-serif; cursor: pointer; } .lang [aria-pressed=true] { background: #8882; }
+.mast .lang { position: absolute; z-index: 1; right: 24px; top: 18px; } .mast .lang [aria-pressed=true] { background: #0003; }
+#detail .top .wrap { display: flex; justify-content: space-between; align-items: center; }
+.en { font-weight: 500; font-size: .58em; letter-spacing: 0; color: var(--soft); } :is(.item, .about, #hint, .near) .en { display: block; font-size: 13px; line-height: 1.3; } .small .en { display: none; }
+:lang(zh) :is(h1, h2) { letter-spacing: 0; line-height: 1.25; }
+.pending :is(.mast .wrap, #bar, #detail, footer) { visibility: hidden; animation: reveal 0s 3s forwards; } @keyframes reveal { to { visibility: visible; } }
+:lang(zh) .item b, :lang(zh) .big .item b { -webkit-line-clamp: 2; }
