@@ -93,11 +93,12 @@ const chrome = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentCol
 const apple = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
 
 function action(a) {
+  const source = a.github ? `<a class="button line" href="${a.github}">${octocat}View on GitHub</a>` : '';
   const iphone = a.appStore ? `<a class="button apple" href="${a.appStore}">${apple}Get the iPhone app</a>` : ''; // its companion on the App Store, in black
   if (a.kind === 'iPhone app') return iphone || `<button class="button" type="button" disabled>${apple}Get the iPhone app</button><span class="soon">Coming soon to the App Store</span>`;
-  if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>${a.github ? `<a class="button line" href="${a.github}">${octocat}View on GitHub</a>` : ''}`;
+  if (a.download) return `<a class="button" href="${a.download}">Download for Mac</a>${source}`;
   if (a.store) return `<a class="button" href="${a.store}">${chrome}Add to Chrome</a>${iphone}`;
-  if (a.kind === 'Web app') return a.open ? `<a class="button" href="${a.open}">Open ${esc(a.name)}</a>` : `<button class="button" type="button" disabled>Open ${esc(a.name)}</button><span class="soon">${status(a)}</span>`;
+  if (a.kind === 'Web app') return a.open ? `<a class="button" href="${a.open}">Open ${esc(a.name)}</a>${source}` : `<button class="button" type="button" disabled>Open ${esc(a.name)}</button><span class="soon">${status(a)}</span>`;
   if (a.kind === 'Mac app') return `<button class="button" type="button" disabled>Download for Mac</button><span class="soon">${status(a)}</span>`;
   return `<button class="button" type="button" disabled>${chrome}Add to Chrome</button>${iphone}<span class="soon">Coming soon to the Chrome Web Store</span>`;
 }
@@ -120,7 +121,7 @@ const appPage = (a) => page({
     { '@type': 'ListItem', position: 1, name: 'OftenSoft', item: SITE }, { '@type': 'ListItem', position: 2, name: a.name, item: `${SITE}${a.slug}/` }] }],
   body: `<main>
 <div class="hero">${a.github ? `
-  <nav class="wrap bar" aria-label="${esc(a.name)}"><b>${icon(a, '../', 36)}${esc(a.name)}</b><a href="#features">Features</a><a href="${a.download}">Download</a><a href="${a.github}">${octocat}GitHub</a></nav>` : ''}
+  <nav class="wrap bar" aria-label="${esc(a.name)}"><b>${icon(a, '../', 36)}${esc(a.name)}</b><a href="#features">Features</a>${a.open ? `<a href="${a.open}">Open</a>` : `<a href="${a.download}">Download</a>`}<a href="${a.github}">${octocat}GitHub</a></nav>` : ''}
   ${a.sample ? '<div class="field"><div class="wrap split">' : ''}<div class="${a.sample ? '' : 'wrap '}lead">${a.github ? '' : `
     <p class="name">${icon(a, '../', 56)}<span><b>${esc(a.name)}</b>${a.kind}</span></p>`}
     <h1>${esc(a.title)}</h1>

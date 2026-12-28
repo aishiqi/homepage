@@ -376,6 +376,7 @@ export const apps = [
     kind: 'Web app', // set `open` to its address when it is online
     icon: 'pdfdiff.svg',
     look: 'violet',
+    github: 'https://github.com/aishiqi/free-pdf-diff',
     tagline: 'Compare two PDFs side by side. Your files stay on your computer.',
     title: 'Free PDF Diff Comparison',
     intro: 'Free PDF Diff puts two versions of a document next to each other, highlights what is different, and takes you from one change to the next.',
@@ -411,9 +412,11 @@ export const apps = [
     faq: [
       ['Are my PDFs uploaded?', 'No. Your PDFs, the results and your bookmarks are never sent to the Internet. They are saved only in your browser, and Clear All in the menu deletes them.'],
       ['Does it work offline?', 'Yes. Once the page has loaded, you can turn off your connection and still compare PDFs.'],
-      ['Is it free?', 'Yes. There is nothing to install and no account.'],
+      ['Is it free?', 'Yes. There is nothing to install and no account, and the source code is on GitHub.'],
     ],
-    links: [],
+    links: [
+      ['Report a problem', 'https://github.com/aishiqi/free-pdf-diff/issues'],
+    ],
   },
   {
     slug: 'bay-area-places',
