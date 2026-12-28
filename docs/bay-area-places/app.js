@@ -218,6 +218,8 @@ function show(p, how) {
   if (how === 'open') dealCards();
   return c;
 }
+const listSizes = () => (bigList ? '(max-width:720px) 260px, 402px' : '160px');
+let bigList = localStorage.getItem('list-photos') === 'large';
 let inView = localStorage.getItem('in-view') === '1';
 /** With "Only places in view" on, the list leaves out the places outside the visible part of the map. */
 function listInView() {
@@ -329,7 +331,7 @@ function drawMap() {
       return m;
     }));
   }
-  $('#side').innerHTML = (here || !shown.length ? '' : '<button type="button" id="ask">Show distance from you</button>') + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '')}<span><b>${esc(p.name)}</b><span class="spot">${esc(p.city)}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${[...p.cats].map((c) => CATS[c]).join(', ')}</span></span></button>`).join('') + (shown.length ? '' : '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>') + '<p id="nowhere" hidden>No places in this part of the map. Move or zoom out to find some.</p>';
+  $('#side').innerHTML = (here || !shown.length ? '' : '<button type="button" id="ask">Show distance from you</button>') + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '', listSizes())}<span><b>${esc(p.name)}</b><span class="spot">${esc(p.city)}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${[...p.cats].map((c) => CATS[c]).join(', ')}</span></span></button>`).join('') + (shown.length ? '' : '<div class="none wrap"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>') + '<p id="nowhere" hidden>No places in this part of the map. Move or zoom out to find some.</p>';
   $('#side').scrollTo(0, 0);
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
   if ((shown.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : shown.map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
@@ -457,6 +459,7 @@ document.addEventListener('click', (e) => {
   const d = b.dataset;
   if (d.marker) { pinned = d.marker === 'pins'; localStorage.setItem('markers', d.marker); showMarkers(); drawMap(); return; }
   if (d.ground) { satellite = d.ground === 'satellite'; localStorage.setItem('ground', d.ground); showMarkers(); ground(map); return; }
+  if (d.list) { bigList = d.list === 'large'; localStorage.setItem('list-photos', d.list); showMarkers(); for (const i of document.querySelectorAll('#side img')) i.sizes = listSizes(); $('#side [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
   if (d.size) { photoSize = d.size; localStorage.setItem('photo-size', photoSize); layOut(); return; }
   if (d.turn) { const row = b.parentElement.firstElementChild; row.scrollTo({ left: (Math.round(row.scrollLeft / row.clientWidth) + +d.turn) * (row.clientWidth + parseFloat(getComputedStyle(row).columnGap)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   else if ('all' in d) showAll(byId(d.id));
@@ -474,7 +477,7 @@ document.addEventListener('click', (e) => {
 });
 $('#inview').onclick = () => { inView = !inView; localStorage.setItem('in-view', inView ? 1 : 0); showMarkers(); listInView(); };
 $('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1 : 0); layOut(); };
-function showMarkers() { $('#inview').setAttribute('aria-checked', inView); for (const b of document.querySelectorAll('[data-ground]')) b.setAttribute('aria-pressed', (b.dataset.ground === 'satellite') === satellite); for (const b of document.querySelectorAll('[data-marker]')) b.setAttribute('aria-pressed', (b.dataset.marker === 'pins') === pinned); }
+function showMarkers() { $('#side').classList.toggle('big', bigList); for (const b of document.querySelectorAll('[data-list]')) b.setAttribute('aria-pressed', (b.dataset.list === 'large') === bigList); $('#inview').setAttribute('aria-checked', inView); for (const b of document.querySelectorAll('[data-ground]')) b.setAttribute('aria-pressed', (b.dataset.ground === 'satellite') === satellite); for (const b of document.querySelectorAll('[data-marker]')) b.setAttribute('aria-pressed', (b.dataset.marker === 'pins') === pinned); }
 showMarkers();
 addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
