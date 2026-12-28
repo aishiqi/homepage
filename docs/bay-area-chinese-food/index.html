@@ -17,7 +17,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="preconnect" href="https://upload.wikimedia.org">
 <link rel="stylesheet" href="lib/leaflet.css">
-<link rel="stylesheet" href="style.css?724151bb">
+<link rel="stylesheet" href="style.css?dd9d7b53">
 </head>
 <body>
 <header class="mast"><div class="wrap">
@@ -32,6 +32,8 @@
     <select id="area" aria-label="Location"></select>
     <select id="sort" aria-label="Sort by"><option value="" data-t="Top picks">Top picks</option><option value="near" data-t="Nearest to me">Nearest to me</option><option value="price" data-t="Lowest price">Lowest price</option><option value="name" data-t="Name A–Z">Name A–Z</option></select>
     <div class="views" role="group" aria-label="View"><button type="button" id="to-list" data-t="List">List</button><button type="button" id="to-map" data-t="Map">Map</button></div>
+    <div id="look"><button type="button" id="look-open" aria-label="View settings" title="View settings" aria-expanded="false" aria-controls="look-box"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
+      <div id="look-box" role="group" aria-label="View settings" hidden><div class="opt"><span id="o-size" data-t="Photo size">Photo size</span><div class="views" role="group" aria-labelledby="o-size"><button type="button" data-set="size" data-v="" data-t="Standard">Standard</button><button type="button" data-set="size" data-v="large" data-t="Large">Large</button></div></div><div class="opt"><span id="o-rows" data-t="Photo rows">Photo rows</span><div class="views" role="group" aria-labelledby="o-rows"><button type="button" data-set="rows" data-v="" data-t="One row">One row</button><button type="button" data-set="rows" data-v="two" data-t="Two rows">Two rows</button></div></div><div class="opt"><span id="o-marks" data-t="On the map">On the map</span><div class="views" role="group" aria-labelledby="o-marks"><button type="button" data-set="marks" data-v="" data-t="Photos">Photos</button><button type="button" data-set="marks" data-v="dots" data-t="Dots">Dots</button></div></div></div></div>
   </div>
   <div class="cats" id="cats" role="group" aria-label="Kinds of restaurant"></div>
 </div></div>
@@ -50,7 +52,7 @@
 <dialog id="one" aria-label="Photos of the dish"><button type="button" class="x" data-close aria-label="Close">✕</button><img alt=""><button type="button" class="go prev" data-step="-1" aria-label="Previous photo">‹</button><button type="button" class="go next" data-step="1" aria-label="Next photo">›</button><div class="about"><p class="title"></p><p class="credit"></p><p class="find"></p></div></dialog>
 <noscript><p class="wrap">This page needs JavaScript to show the restaurants.</p></noscript>
 <script src="lib/leaflet.js" defer></script>
-<script src="zh.js?d18a686d" defer></script>
-<script src="app.js?43fd7432" defer></script>
+<script src="zh.js?8ee6b5f9" defer></script>
+<script src="app.js?06b80cd0" defer></script>
 </body>
 </html>

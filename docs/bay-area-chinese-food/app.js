@@ -8,6 +8,29 @@ const T = (s, ...v) => { const k = s.join('{}'); let i = 0; return zh && ZH_TEXT
 const TITLE = 'Bay Area Chinese Restaurants: Menus, Dishes and Map';
 document.documentElement.lang = zh ? 'zh-CN' : 'en';
 for (const e of $$('[data-t]')) if (zh && ZH_TEXTS[e.dataset.t]) e.textContent = ZH_TEXTS[e.dataset.t];
+// View settings, kept in this browser.
+const look = Object.fromEntries(['size', 'rows', 'marks'].map((k) => [k, store.get(k) ?? '']));
+function showLook() {
+  document.body.classList.toggle('large', look.size === 'large'); document.body.classList.toggle('two', look.rows === 'two');
+  for (const b of $$('[data-set]')) b.setAttribute('aria-pressed', look[b.dataset.set] === b.dataset.v);
+}
+showLook(); for (const e of [$('#look-open'), $('#look-box')]) e.setAttribute('aria-label', tr('View settings')); $('#look-open').title = tr('View settings');
+function openLook(yes) { $('#look-box').hidden = !yes; $('#look-open').setAttribute('aria-expanded', yes); }
+$('#look-open').onclick = () => openLook($('#look-box').hidden);
+$('#look').addEventListener('keydown', (e) => { if (e.key === 'Escape') { openLook(false); $('#look-open').focus(); } });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#look')) openLook(false); });
+for (const b of $$('[data-set]')) b.onclick = () => {
+  const { set: k, v } = b.dataset; if (look[k] === v) return;
+  look[k] = v; store.set(k, v);
+  if (!data || viewing) return showLook();
+  if (state.view === 'map') { showLook(); if (k === 'marks') drawMarks(); else drawSide(); return; }
+  if (k === 'marks') return showLook();
+  // Draw the list again and leave the restaurant being looked at where it is.
+  const top = (e) => e.getBoundingClientRect().top, at = scrollY > $('.mast').offsetHeight && $$('.place').find((e) => e.getBoundingClientRect().bottom > $('#bar').offsetHeight + 40), y = at && top(at), n = drawn;
+  showLook(); drawDish(); drawn = 0; $('#feed').innerHTML = shown.length ? '' : $('#feed').innerHTML; while (drawn < Math.min(n, shown.length)) more();
+  if (at) scrollBy({ top: top(document.getElementById(at.id)) - y, behavior: 'instant' });
+  again();
+};
 $('#q').placeholder = tr('Dish or restaurant');
 for (const b of $$('[data-lang]')) { b.setAttribute('aria-pressed', (b.dataset.lang === 'zh') === zh); b.onclick = () => { store.set('lang', b.dataset.lang); location.reload(); }; }
 
@@ -63,7 +86,7 @@ function find() {
 
 const lineHtml = (m, pics) => { const d = data.dishes[m[3]]; const n = d?.photos.length ? Math.min(pics, d.photos.length) : 0;
   const [a, b] = zh && m[1] ? [m[1], m[0]] : [m[0] || m[1], m[0] ? m[1] : ''];
-  return `<div class="line"><div class="pics">${Array.from({ length: n }, (_, i) => `<button type="button" data-photo="${m[3]}" data-i="${i}" aria-label="${esc(`Photo ${i + 1}: ${d.en}`)}">${img(d.photos[i], 250)}</button>`).join('')}</div><div class="nm">${esc(a)}${b ? `<span class="zh">${esc(b)}</span>` : ''}</div><div class="pr">${money(m[2])}</div></div>`; };
+  return `<div class="line"><div class="pics">${Array.from({ length: n }, (_, i) => `<button type="button" data-photo="${m[3]}" data-i="${i}" aria-label="${esc(`Photo ${i + 1}: ${d.en}`)}">${img(d.photos[i], look.size ? 330 : 250)}</button>`).join('')}</div><div class="nm">${esc(a)}${b ? `<span class="zh">${esc(b)}</span>` : ''}</div><div class="pr">${money(m[2])}</div></div>`; };
 const kindsOf = (p) => p.kinds.map((k) => tr(data.kinds.find((x) => x[0] === k)[1])).join(zh ? '、' : ', ');
 const where = (p) => [tr(p.city), kindsOf(p), p.n ? T`${p.n} dishes` : tr('Menu not available'), p.reviews.length ? (p.reviews.length === 1 ? tr('1 press review') : T`${p.reviews.length} press reviews`) : '', here ? T`${p.miles < 10 ? p.miles.toFixed(1) : Math.round(p.miles)} mi away` : ''].filter(Boolean).map(esc).join(' · ');
 const query = (p) => encodeURIComponent(`${p.name}, ${p.addr}`);
@@ -74,12 +97,12 @@ function highlights(p, max) {
   for (const m of p.menu) { const d = data.dishes[m[3]]; if (!d?.photos.length || seen.has(m[3])) continue; seen.add(m[3]); out.push([m, d]); }
   return out.sort((a, b) => p.rank(a[1]) - p.rank(b[1])).slice(0, max);
 }
-const shot = (p, [m, d]) => { const i = p.seed % Math.min(3, d.photos.length); return `<button type="button" class="shot" data-photo="${m[3]}" data-i="${i}">${img(d.photos[i], 330)}<b>${esc(zh ? m[1] || d.zh : m[0] || d.en)}</b><small>${[money(m[2]), zh ? '' : esc(m[1])].filter(Boolean).join(' · ')}</small></button>`; };
+const shot = (p, [m, d]) => { const i = p.seed % Math.min(3, d.photos.length); return `<button type="button" class="shot" data-photo="${m[3]}" data-i="${i}">${img(d.photos[i], look.size ? 500 : 330)}<b>${esc(zh ? m[1] || d.zh : m[0] || d.en)}</b><small>${[money(m[2]), zh ? '' : esc(m[1])].filter(Boolean).join(' · ')}</small></button>`; };
 function card(p) {
   const f = p.found, all = p.open || f.length <= 5;
   return `<article class="place" id="p-${p.id}"><div class="head"><div><h2><a href="${esc(urlOf({ r: p.id }))}" data-go="${p.id}">${nameOf(p)}</a></h2><p class="where">${where(p)}</p><p class="where">${esc(p.addr)}</p></div>
   <div class="acts"><a href="${esc(urlOf({ r: p.id }))}" data-go="${p.id}">${tr(p.n ? 'Menu' : 'Details')}</a><button type="button" data-map="${p.id}">${tr('Map')}</button>${linksOf(p)}</div></div>
-  ${f.length ? `<div class="found">${(all ? f : f.slice(0, 4)).map((m) => lineHtml(m, state.dish ? 0 : 1)).join('')}${all ? '' : `<button type="button" class="plain" data-open="${p.id}">${T`Show all ${f.length} matching dishes`}</button>`}</div>` : p.n ? `<div class="shots">${highlights(p, 12).map((x) => shot(p, x)).join('')}</div>` : ''}</article>`;
+  ${f.length ? `<div class="found">${(all ? f : f.slice(0, 4)).map((m) => lineHtml(m, state.dish ? 0 : 1)).join('')}${all ? '' : `<button type="button" class="plain" data-open="${p.id}">${T`Show all ${f.length} matching dishes`}</button>`}</div>` : p.n ? `<div class="shots">${highlights(p, look.rows ? 18 : 12).map((x) => shot(p, x)).join('')}</div>` : ''}</article>`;
 }
 function more() { $('#feed').insertAdjacentHTML('beforeend', shown.slice(drawn, drawn += 10).map(card).join('')); }
 new IntersectionObserver(([e]) => { if (e.isIntersecting && !state.r && state.view === 'list' && drawn < shown.length) { more(); again(); } }, { rootMargin: '900px' }).observe($('#more'));
@@ -87,7 +110,7 @@ const again = () => requestAnimationFrame(() => { if (drawn < shown.length && !$
 
 function drawDish() {
   const d = data.dishes[state.dish], box = $('#dish'); box.hidden = !d; if (!d) return;
-  box.innerHTML = `<h2>${dishName(d)}</h2><div class="shots">${d.photos.map((f, i) => `<button type="button" class="shot" data-photo="${state.dish}" data-i="${i}" aria-label="${esc(`Photo ${i + 1}: ${d.en}`)}">${img(f, 330)}</button>`).join('')}</div>`;
+  box.innerHTML = `<h2>${dishName(d)}</h2><div class="shots">${d.photos.map((f, i) => `<button type="button" class="shot" data-photo="${state.dish}" data-i="${i}" aria-label="${esc(`Photo ${i + 1}: ${d.en}`)}">${img(f, look.size ? 500 : 330)}</button>`).join('')}</div>`;
 }
 function draw() {
   hideIdeas(); viewing = byId(state.r);
@@ -142,16 +165,28 @@ const faceOf = (p) => { const own = data.dishes[p.found?.find((m) => data.dishes
 const popup = (p) => { const f = faceOf(p); return `${f ? img(f, 330) : ''}<b>${nameOf(p)}</b><br>${esc(p.addr)}${(p.found ?? []).slice(0, 3).map((m) => `<br>${esc(zh ? m[1] || m[0] : m[0] || m[1])} ${money(m[2])}`).join('')}<br><a class="go-to" href="${esc(urlOf({ r: p.id }))}" data-go="${p.id}">${tr(p.n ? 'Menu' : 'Details')}</a>`; };
 function drawMap(focus) {
   if (!window.L) return;
-  if (!map) { map = L.map('map', { preferCanvas: true }).setView([37.62, -122.2], 10); ground(map); const far = () => map.getContainer().classList.toggle('far', map.getZoom() < 12); map.on('zoomend', far); far(); markers = L.layerGroup().addTo(map); }
-  map.invalidateSize(); markers.clearLayers(); spots = new Map();
+  // A finger covers several dots: the nearest one gets the tap, not the one drawn last.
+  const Dots = L.Canvas.extend({ _onClick(e) {
+    const at = this._map.mouseEventToLayerPoint(e); let best, d = Infinity;
+    for (let o = this._drawFirst; o; o = o.next) { const l = o.layer, far = l._point.distanceTo(at); if (far <= d && l.options.interactive && l._containsPoint(at) && !this._map._draggableMoved(l)) { best = l; d = far; } }
+    this._fireEvent(best ? [best] : false, e);
+  } });
+  if (!map) { map = L.map('map', { zoomControl: false, renderer: new Dots({ tolerance: matchMedia('(pointer: coarse)').matches ? 10 : 2 }) }).setView([37.62, -122.2], 10); ground(map); L.control.zoom({ position: 'bottomleft' }).addTo(map); const far = () => map.getContainer().classList.toggle('far', map.getZoom() < 12); map.on('zoomend', far); far(); markers = L.layerGroup().addTo(map); }
+  map.invalidateSize(); drawMarks(); drawSide(); $('#side').scrollTop = 0;
+  if (focus) spot(focus); else if (shown.length) map.fitBounds(L.latLngBounds(shown.map((p) => p.at)).pad(0.05), { maxZoom: 14, animate: false });
+}
+function drawMarks() {
+  const open = [...(spots ?? [])].find(([, m]) => m.isPopupOpen())?.[0];
+  markers.clearLayers(); spots = new Map();
   for (const p of [...shown].reverse()) {
-    const f = p.n && faceOf(p);
+    const f = p.n && !look.marks && faceOf(p);
     const m = f ? L.marker(p.at, { icon: L.divIcon({ className: 'dot', html: img(f, 120).replace('loading="lazy" ', '') }), title: p.name, alt: p.name, riseOnHover: true }) : L.circleMarker(p.at, { radius: 6, color: '#fff', weight: 1.5, fillColor: '#a3201d', fillOpacity: 0.85 });
     m.bindPopup(() => popup(p), { minWidth: 220, maxWidth: 260 }).addTo(markers); spots.set(p.id, m);
   }
+  if (open) spots.get(open)?.openPopup();
+}
+function drawSide() {
   $('#side').innerHTML = shown.slice(0, 300).map((p) => { const f = p.n && faceOf(p); return `<button type="button" data-spot="${p.id}">${f ? img(f, 250) : '<i></i>'}<span><b>${nameOf(p)}</b><small>${esc(tr(p.city))}${p.low < Infinity ? ` · ${T`from ${money(p.low)}`}` : p.n ? ` · ${T`${p.n} dishes`}` : ''}</small></span></button>`; }).join('') || `<div class="none"><p>${tr('No restaurants match.')}</p><button type="button" class="plain" data-clear>${tr('Show all restaurants')}</button></div>`;
-  $('#side').scrollTop = 0;
-  if (focus) spot(focus); else if (shown.length) map.fitBounds(L.latLngBounds(shown.map((p) => p.at)).pad(0.05), { maxZoom: 14, animate: false });
 }
 function spot(id) { const p = byId(id); map.setView(p.at, Math.max(map.getZoom(), 15), { animate: false }); spots.get(id)?.openPopup(); }
 
