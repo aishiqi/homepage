@@ -66,8 +66,8 @@ const nearMe = () => !!here && (state.sort === 'near' || !!state.within);
 const away = (p) => (here ? T`${far(p.miles)} mi away` : '');
 let noteOff;
 function note(text, ms = 7000) { const n = $('#note'); (one.open ? one : document.body).append(n); n.textContent = text; n.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { n.hidden = true; }, ms); }
-function locate() {
-  return new Promise((done, fail) => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(done, fail, { timeout: 15000, maximumAge: 300000 }) : fail({ code: 2 }))).then(({ coords }) => {
+function locate(age = 300000) {
+  return new Promise((done, fail) => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(done, fail, { timeout: 15000, maximumAge: age }) : fail({ code: 2 }))).then(({ coords }) => {
     here = [coords.latitude, coords.longitude];
     for (const p of places) p.miles = miles(here, p.at);
   });
@@ -582,13 +582,20 @@ function drawMap(others = otherGrounds()) {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
     L.control.zoom({ position: 'bottomright' }).addTo(map); // at the top it covered the close button of a large card
     ground(map); tapZoom(map);
-    marks = new Marks().addTo(map);
+    marks = new Marks().addTo(map); map.createPane('me').style.zIndex = 620; // the blue dot goes over the round photos
+    const me = L.control({ position: 'bottomright' }); // above the zoom buttons
+    me.onAdd = () => {
+      const box = L.DomUtil.create('div', 'leaflet-bar'), b = L.DomUtil.create('button', '', box); b.type = 'button'; b.id = 'me'; b.title = tr('My location'); b.setAttribute('aria-label', b.title);
+      b.innerHTML = '<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><circle cx="10" cy="10" r="5.500"/><circle class="full" cx="10" cy="10" r="2.200"/><path d="M10 1.500v3M10 15.500v3M1.500 10h3M15.500 10h3"/></svg>';
+      L.DomEvent.disableClickPropagation(box); b.onclick = () => toMe(b); return box;
+    };
+    me.addTo(map);
     map.on('moveend resize', () => { dealCards(); listInView(); }).on('movestart zoomstart', () => hint('')).on('click', () => { blur(); dealCards(); });
   }
   dotGrounds(others);
   const set = shown.map((p) => p.id).sort().join() + (shown.length ? '' : others.map((g) => g.name).join()) + nearMe() + state.within, sameSet = set === mapped; mapped = set;
   hint(''); map.invalidateSize();
-  meDot?.remove(); meDot = nearMe() ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip(tr('You are here'))]).addTo(map) : null;
+  meDot?.remove(); meDot = here ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { pane: 'me', radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip(tr('You are here'))]).addTo(map) : null;
   for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
   const now = pinned + shown.map((p) => p.id + (p.hits ? p.photos[0][0] : '')).join();
   if (now !== pinsFor) { // the same places in the same order are left alone
@@ -599,6 +606,13 @@ function drawMap(others = otherGrounds()) {
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
   if ((shown.length || others.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : (shown.length ? shown : others).map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
   dealCards(); listInView();
+}
+/** Moves the map to where the visitor is. */
+async function toMe(b) {
+  if (b.classList.contains('busy')) return; b.classList.add('busy');
+  try { await locate(15000); } catch (e) { return note(tr(e.code === 1 ? 'To see where you are, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.')); } finally { b.classList.remove('busy'); }
+  if (viewing || state.view !== 'map') return;
+  apply(); blur(); map.setView(here, Math.max(map.getZoom(), 13));
 }
 function pin(id) { hint(''); const p = shown.find((x) => x.id === id); if (!p) return; if (map.getZoom() < 12) map.setView(p.at, 12, { animate: false }); show(p, 'open'); }
 // Every place has a page of its own, at #its-id. The list or map stays as it was underneath, so Back returns to the same spot.
