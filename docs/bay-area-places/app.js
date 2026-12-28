@@ -93,8 +93,8 @@ async function useDistance(select, key) {
 }
 
 function links(p) {
-  const at = encodeURIComponent(`${p.en ?? p.name}, ${p.city}, CA`);
-  return `<a href="https://www.google.com/maps/dir/?api=1&destination=${at}" target="_blank" rel="noopener">${tr('Directions')}</a>${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">${tr('Official site')}</a>` : ''}`;
+  const at = encodeURIComponent(p.google ?? `${p.en ?? p.name}, ${p.city}, CA`);
+  return `<a href="https://www.google.com/maps/search/?api=1&query=${at}" target="_blank" rel="noopener">${tr('Google Maps')}</a><a href="https://www.google.com/maps/dir/?api=1&destination=${at}" target="_blank" rel="noopener">${tr('Directions')}</a>${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">${tr('Website')}</a>` : ''}`;
 }
 /** Photos shown per place: 8, or in full width as many as fill whole rows. The large photo takes four cells and the last one two. */
 let wide = localStorage.getItem('wide') !== '0';
@@ -148,7 +148,7 @@ const where = (p) => `${esc(p.city === p.region ? city(p.city) : zh ? `${city(p.
 function card(p) {
   return `<article class="place" id="${p.id}">
   <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${named(p)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p>${p.hits ? `<p class="hits">${p.hits === 1 ? tr('1 matching photo') : T`${p.hits} matching photos`}</p>` : ''}</div>
-  <div class="acts"><a href="${p.id}/" data-go="${p.id}" aria-label="${T`Details of ${esc(p.name)}`}">${tr('Details')}</a><button type="button" data-map="${p.id}">${tr('On the map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div></div>
+  <div class="acts"><a href="${p.id}/" data-go="${p.id}" aria-label="${T`Details of ${esc(p.name)}`}">${tr('Details')}</a><button type="button" data-map="${p.id}">${tr('Map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div></div>
   ${shots(p)}
 </article>`;
 }
@@ -213,11 +213,11 @@ function otherGrounds() {
   const words = plain(state.q).replace(PLAY, ' ').split(/\s+/), list = grounds.filter((g) => (!state.within || g.miles <= +state.within) && (!state.area || state.area === g.region || state.area === `${g.region}/${g.city}`) && words.every((w) => g.text.includes(w)));
   return here && nearMe() ? list.sort((a, b) => a.miles - b.miles) : list;
 }
-const directions = (g) => `<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${g.at}" target="_blank" rel="noopener">${tr('Directions')}</a>`;
+const directions = (g) => `<a href="https://www.google.com/maps/search/?api=1&amp;query=${g.at}" target="_blank" rel="noopener">${tr('Google Maps')}</a><a href="https://www.google.com/maps/dir/?api=1&amp;destination=${g.at}" target="_blank" rel="noopener">${tr('Directions')}</a>`;
 let allGrounds = ''; const asking = () => [state.q, state.cat, state.area, state.within].join('|');
 function drawOthers() {
   const list = otherGrounds(), few = list.length > 90 && allGrounds !== asking() ? list.slice(0, 60) : list, box = $('#others'); box.hidden = !list.length;
-  box.innerHTML = list.length ? `<h2>${list.length === 1 ? tr('1 more playground') : T`${list.length} more playgrounds`}</h2><p>${tr('We have no photos of these yet.')}</p><ul>${few.map((g) => `<li><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span><span class="acts"><button type="button" data-play="${grounds.indexOf(g)}">${tr('On the map')}</button>${directions(g)}</span></li>`).join('')}</ul>${few === list ? '' : `<button type="button" id="all-grounds">${T`Show all ${list.length}`}</button>`}` : '';
+  box.innerHTML = list.length ? `<h2>${list.length === 1 ? tr('1 more playground') : T`${list.length} more playgrounds`}</h2><p>${tr('We have no photos of these yet.')}</p><ul>${few.map((g) => `<li><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span><span class="acts"><button type="button" data-play="${grounds.indexOf(g)}">${tr('Map')}</button>${directions(g)}</span></li>`).join('')}</ul>${few === list ? '' : `<button type="button" id="all-grounds">${T`Show all ${list.length}`}</button>`}` : '';
   return list;
 }
 const groundCard = (g) => `<div class="ground"><b>${esc(g.name)}</b><span>${esc([g.addr, away(g)].filter(Boolean).join(' · '))}</span>${directions(g)}</div>`;
@@ -655,7 +655,7 @@ function detail(p, y = 0) {
   el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${tr(history.state?.inside ? 'Back' : 'All places')}</button><div class="lang" role="group" aria-label="${tr('Language')}">${[['en', 'English'], ['zh', '中文']].map(([k, x]) => `<button type="button" data-lang="${k}" lang="${k}" aria-pressed="${k === LANG}">${x}</button>`).join('')}</div></div></div>
   <div class="wrap"><h1 tabindex="-1">${named(p)}</h1><p class="where">${where(p)}</p>${p.tags.length ? `<div class="labels" role="group" aria-label="${tr('Categories of this place')}">${p.tags.map((k) => `<button type="button" data-kind="${k}">${esc(kinds[k].name)}</button>`).join('')}</div>` : ''}
   <div class="lead"><div class="hero">${tile(p.photos[0], 0, 960)}</div>
-  <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || city(p.city), away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">${tr('On the map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div><div id="spot" role="region" aria-label="${T`Map around ${esc(p.name)}`}"></div></div></div>
+  <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || city(p.city), away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">${tr('Map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div><div id="spot" role="region" aria-label="${T`Map around ${esc(p.name)}`}"></div></div></div>
   <div class="guide">${guide(p)}</div>
   ${n > 1 ? `<h2>${T`All ${n} photos`}</h2></div><div class="grid">${p.photos.slice(1).map((f, i) => tile(f, i + 1, 500)).join('')}</div><div class="wrap">` : ''}
   <h2>${tr('Nearby')}</h2><div class="near">${near.map(({ x, d }) => `<a href="${x.id}/" data-go="${x.id}">${img(x.photos[0], 500, '')}<b>${named(x)}</b><span>${esc(city(x.city))} · ${T`${far(d)} mi`}</span></a>`).join('')}</div></div>`;
