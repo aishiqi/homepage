@@ -147,7 +147,7 @@ const kindsOf = (p) => [...p.cats].map((c) => CATS[c]).join(zh ? '、' : ', ');
 const where = (p) => `${esc(p.city === p.region ? city(p.city) : zh ? `${city(p.region)} ${city(p.city)}` : `${p.city}, ${p.region}`)} · ${kindsOf(p)}`;
 function card(p) {
   return `<article class="place" id="${p.id}">
-  <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${named(p)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p>${p.hits ? `<p class="hits">${p.hits === 1 ? tr('1 matching photo, shown first') : T`${p.hits} matching photos, shown first`}</p>` : ''}</div>
+  <div class="head"><div><h2><a href="${p.id}/" data-go="${p.id}">${named(p)}</a></h2><p class="where">${where(p)}</p><p class="addr">${esc([p.addr, away(p)].filter(Boolean).join(' · '))}</p><p class="desc">${esc(p.desc)}</p>${p.hits ? `<p class="hits">${p.hits === 1 ? tr('1 matching photo') : T`${p.hits} matching photos`}</p>` : ''}</div>
   <div class="acts"><a href="${p.id}/" data-go="${p.id}" aria-label="${T`Details of ${esc(p.name)}`}">${tr('Details')}</a><button type="button" data-map="${p.id}">${tr('On the map')}</button>${links(p)}<button type="button" class="share" data-share="${p.id}" title="${tr('Share')}" aria-label="${T`Share ${esc(p.name)}`}">${SHARE}</button></div></div>
   ${shots(p)}
 </article>`;
