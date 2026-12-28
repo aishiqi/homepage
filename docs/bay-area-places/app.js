@@ -52,7 +52,7 @@ const photo = (p, width) => {
 };
 const img = (p, width, alt, sizes) => `<img src="${photo(p, width)}"${sizes ? ` srcset="${[330, 500, 960].map((w) => `${photo(p, w)} ${w}w`).join(',')}" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
-let licences = [], places = [], shown = [], drawn = 0, map, pins, markers = {};
+let licences = [], places = [], shown = [], drawn = 0, map, marks;
 const state = { q: '', cat: '', area: '', within: '', sort: '', view: 'list', find: '' };
 const byId = (id) => places.find((p) => p.id === id);
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '');
@@ -265,20 +265,145 @@ function ground(m) {
 /** A round photo on the map. */
 let pinned = localStorage.getItem('markers') === 'pins'; // red pins in place of round photos
 let circles = []; // all round photos in one picture: its version, columns, rows, whether there is a larger one, and the places not in it yet
-const circlesFrom = (name) => { const u = new URL(`${name}.webp?${circles[0]}`, BASE); return [u, `url("${u}") 0 0 / ${circles[1] * 100}% ${circles[2] * 100}%`]; };
-/** Close up, sharp screens such as a phone's need the round photos with more pixels. They are fetched only then. */
-let fine;
-function sharpen(d) {
-  if (fine || pinned || !circles[3] || d * devicePixelRatio < 115) return;
-  const [u, css] = circlesFrom('circles-large'); fine = new Image(); fine.src = u;
-  fine.decode().then(() => document.documentElement.style.setProperty('--circles', css), () => { fine = null; });
-}
-function dot(p, count, alone) {
-  if (pinned && count) { const d = count < 10 ? 30 : count < 50 ? 36 : 42; return L.divIcon({ html: `<span>${count}</span>`, className: 'group', iconSize: [d, d] }); }
-  if (pinned) return L.divIcon({ className: 'pinned', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] });
-  const [, cols, rows] = circles, face = alone || p.hits || !cols || circles[4]?.includes(p.n) ? `<img src="${photo(p.photos[0], 250)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
-  return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: face + (count ? `<span>${count}</span>` : '') });
-}
+const sheetOf = (name) => { const i = new Image(); i.src = new URL(`${name}.webp?${circles[0]}`, BASE); return i; };
+/** The mark of one place on the small map of its own page. */
+const dot = (p) => (pinned ? L.divIcon({ className: 'pinned', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) : L.divIcon({ className: 'dot', iconSize: null, html: `<img src="${photo(p.photos[0], 250)}" alt="" decoding="async">` }));
+
+/** All places on the big map, drawn on one canvas: hundreds of elements made pinching slow on a phone. A finished picture of every mark is kept in `sheet` and only copied while the map moves. */
+const Marks = L.Layer.extend({
+  list: [], groups: [], hot: '', over: '', d: 36, spare: 24,
+  onAdd(m) {
+    this.c = L.DomUtil.create('canvas', 'marks', m.getPane('markerPane')); this.g = this.c.getContext('2d'); this.reset(); this.settle();
+    const box = m.getContainer(), on = (e) => !e.target.closest('.leaflet-popup, .leaflet-control, #hint, a, button');
+    // Before the map and the playground dots underneath get it. A drag is not a click.
+    box.addEventListener('click', (e) => { const x = on(e) && !m.dragging?.moved() && this.at(m.mouseEventToContainerPoint(e)); if (x) { e.stopPropagation(); this.press(x); } }, true);
+    box.addEventListener('dblclick', (e) => { if (on(e) && this.at(m.mouseEventToContainerPoint(e))) e.stopPropagation(); }, true);
+    box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this.hover(!e.buttons && on(e) ? this.at(m.mouseEventToContainerPoint(e)) : null); });
+    box.addEventListener('pointerleave', () => this.hover(null));
+  },
+  getEvents() { return { zoom: this.draw, viewreset: this.draw, move: this.moved, moveend: this.settle, resize: this.settle, zoomanim: this.glide }; },
+  /** The places to show, best known first. */
+  set(list) { this.list = list.map((p) => ({ p, w: map.project(p.at, 0) })); this.cut = {}; if (this.c) this.settle(); },
+  /** Places on top of each other share one mark when zoomed out: the best known one and a count. */
+  group(z) {
+    if (z >= 11) return this.list.map((x) => ({ ...x, n: 1, all: [x] }));
+    const k = 2 ** z, near = pinned ? 3 : 4, cells = new Map(), out = [];
+    for (const x of this.list) {
+      const cx = Math.floor((x.w.x * k) / near), cy = Math.floor((x.w.y * k) / near); let home;
+      for (let i = -1; i < 2 && !home; i++) for (let j = -1; j < 2 && !home; j++) home = cells.get(`${cx + i},${cy + j}`)?.find((g) => Math.hypot(g.w.x - x.w.x, g.w.y - x.w.y) * k <= near);
+      if (home) { home.n++; home.all.push(x); continue; }
+      const g = { ...x, n: 1, all: [x] }, key = `${cx},${cy}`; out.push(g); cells.has(key) ? cells.get(key).push(g) : cells.set(key, [g]);
+    }
+    return out;
+  },
+  /** The map came to rest: groups and sizes for this zoom. */
+  settle() {
+    const m = this._map; if (!m) return; cancelAnimationFrame(this.frame); this.frame = 0;
+    const z = Math.round(m.getZoom()), d = dotSize(), dpr = Math.min(devicePixelRatio || 1, 3);
+    this.groups = (this.cut ??= {})[z] ??= this.group(z).sort((a, b) => (pinned && (a.n > 1) - (b.n > 1)) || a.w.y - b.w.y);
+    if (d !== this.d || dpr !== this.dpr || pinned !== this.pinned) { this.d = d; this.dpr = dpr; this.pinned = pinned; this.reset(); }
+    if (!pinned && circles[3] && d * dpr >= 115 && !this.fine) { const i = this.fine = sheetOf('circles-large'); i.decode().then(() => { i.ready = true; this.reset(); this.soon(); }, () => { this.fine = null; }); } // sharp screens need more pixels close up
+    this.draw();
+  },
+  spot(x, k, o) { return [x.w.x * k - o.x, x.w.y * k - o.y]; },
+  /** Where the canvas has to start so that it covers the map and a margin around it. */
+  place() {
+    const m = this._map, size = m.getSize(), pad = this.pad = Math.round(Math.max(size.x, size.y) * .2), W = Math.round((size.x + 2 * pad) * this.dpr), H = Math.round((size.y + 2 * pad) * this.dpr), { c } = this;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; c.style.width = `${W / this.dpr}px`; c.style.height = `${H / this.dpr}px`; } else { this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, W, H); }
+    this.g.setTransform(this.dpr, 0, 0, this.dpr, pad * this.dpr, pad * this.dpr);
+    const pane = m._getMapPanePos(); L.DomUtil.setPosition(c, L.point(-pad, -pad).subtract(pane)); this.pane = pane.clone(); return size;
+  },
+  draw() {
+    const m = this._map, size = m?.getSize(); if (!size?.x || !size.y || m._animatingZoom && this.frame) return;
+    this.place(); const k = 2 ** m.getZoom(), o = m.getPixelOrigin().subtract(m._getMapPanePos());
+    this.paint((x) => this.spot(x, k, o), size);
+  },
+  /** Dragging moves the canvas along with the map. It is drawn again once its margin is used up. */
+  moved() { const p = this._map._getMapPanePos(); if (this.pane && !this.frame && Math.max(Math.abs(p.x - this.pane.x), Math.abs(p.y - this.pane.y)) > this.pad * .8) this.draw(); },
+  /** Runs along with the map's own zoom animation: a quarter of a second, with the same easing. */
+  glide(e) {
+    const m = this._map, size = m.getSize(); if (!size.x) return; cancelAnimationFrame(this.frame);
+    const k = 2 ** m.getZoom(), o = m.getPixelOrigin().subtract(m._getMapPanePos()), k2 = 2 ** e.zoom, o2 = m.project(e.center, e.zoom).subtract(size.divideBy(2)), from = performance.now();
+    const step = (now) => {
+      const t = Math.max(0, Math.min(1, (now - from) / 250)); let lo = 0, hi = 1, s = t;
+      for (let i = 0; i < 12; i++) { s = (lo + hi) / 2; (.75 * (1 - s) * s * s + s ** 3 < t) ? lo = s : hi = s; }
+      const y = t === 1 ? 1 : 3 * (1 - s) * s * s + s ** 3;
+      this.place(); this.paint((x) => { const a = this.spot(x, k, o), b = this.spot(x, k2, o2); return [a[0] + (b[0] - a[0]) * y, a[1] + (b[1] - a[1]) * y]; }, size);
+      if (t < 1) this.frame = requestAnimationFrame(step);
+    };
+    this.frame = requestAnimationFrame(step);
+  },
+  paint(where, size) {
+    const { pad, g, d } = this, edge = pad + d, seen = [], last = []; 
+    for (const x of this.groups) { const [a, b] = where(x); if (a < -edge || b < -edge || a > size.x + edge || b > size.y + edge) continue; const it = [x, a, b]; x === this.over || (this.hot && x.all.some((y) => y.p.id === this.hot)) ? last.push(it) : seen.push(it); }
+    if (!pinned) this.ready([...seen, ...last].map((x) => x[0].p));
+    for (const [x, a, b] of seen) this.mark(g, x, a, b);
+    for (const [x, a, b] of last) this.mark(g, x, a, b, true);
+  },
+  mark(g, x, a, b, lit) {
+    if (pinned) return x.n > 1 ? this.count(g, x.n, a, b, lit) : this.pin(g, a, b, lit);
+    const cell = this.cells.get(this.key(x.p)), { d } = this, half = d / 2, w = this.side / this.dpr;
+    g.drawImage(this.sheet, cell[0], cell[1], this.side, this.side, a - w / 2, b - w / 2, w, w);
+    if (lit) { g.beginPath(); g.arc(a, b, half - 1.25, 0, 7); g.lineWidth = 2.5; g.strokeStyle = '#b8351f'; g.stroke(); if (this.hot) { g.beginPath(); g.arc(a, b, half + 1.5, 0, 7); g.lineWidth = 3; g.stroke(); } }
+    if (x.n > 1) {
+      g.font = '500 10px system-ui, sans-serif'; const wide = Math.max(16, g.measureText(x.n).width + 6), l = a + half + 5 - wide, t = b - half - 4;
+      g.beginPath(); g.roundRect(l, t, wide, 16, 8); g.fillStyle = '#b8351f'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(x.n, l + wide / 2, t + 8.5);
+    }
+  },
+  pin(g, a, b, lit) {
+    g.save(); g.translate(a, b); if (lit) g.scale(1.25, 1.25);
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-3, -5, -12, -9, -12, -18.5); g.arc(0, -18.5, 12, Math.PI, 0); g.bezierCurveTo(12, -9, 3, -5, 0, 0); g.closePath();
+    g.shadowColor = '#0007'; g.shadowBlur = 5 * this.dpr; g.shadowOffsetY = 2 * this.dpr; g.fillStyle = lit ? '#17252b' : '#b8351f'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 2.5; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); g.restore();
+  },
+  count(g, n, a, b, lit) {
+    const d = n < 10 ? 30 : n < 50 ? 36 : 42; g.beginPath(); g.arc(a, b, d / 2 - 1.5, 0, 7); g.fillStyle = lit ? '#17252b' : '#b8351f'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.font = '600 15px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, a, b + 1);
+  },
+  reset() { this.cells = new Map(); this.slots = 0; this.ring = null; },
+  key: (p) => (p.hits ? p.photos[0][0] : p.id),
+  /** Puts the finished round photos of these places on the sheet. All of them before any is copied: Safari duplicates the whole sheet each time it changes in between. */
+  ready(list) {
+    let miss = list.filter((p) => !this.cells.has(this.key(p))); if (!miss.length) return;
+    if (this.cells.size + miss.length > this.slots) { // a new sheet, with room for what is in sight and some more
+      this.cells.clear(); miss = list; this.side = Math.ceil((this.d + 12) * this.dpr); this.slots = Math.ceil(list.length * 1.3) + this.spare; this.cols = Math.ceil(Math.sqrt(this.slots));
+      this.sheet ??= document.createElement('canvas'); this.sheet.width = this.cols * this.side; this.sheet.height = Math.ceil(this.slots / this.cols) * this.side; this.s = this.sheet.getContext('2d');
+    }
+    for (const p of miss) { const i = this.cells.size, key = this.key(p), at = [(i % this.cols) * this.side, Math.floor(i / this.cols) * this.side]; if (!this.cells.has(key)) { this.cells.set(key, at); this.bake(p, key, at); } }
+  },
+  bake(p, key, [x, y]) {
+    const { s, side, dpr } = this, r = (this.d / 2) * dpr, cx = x + side / 2, cy = y + side / 2, [, cols] = circles;
+    if (!this.ring) { // the shadow and white edge, the same for all: drawn once, as shadows are slow in Safari
+      this.ring = document.createElement('canvas'); this.ring.width = this.ring.height = side; const g = this.ring.getContext('2d');
+      g.shadowColor = '#0008'; g.shadowBlur = 5 * dpr; g.shadowOffsetY = dpr; g.fillStyle = '#fff'; g.beginPath(); g.arc(side / 2, side / 2, r, 0, 7); g.fill();
+    }
+    s.clearRect(x, y, side, side); s.drawImage(this.ring, x, y); s.save();
+    const f = r - 2.5 * dpr; s.beginPath(); s.arc(cx, cy, f, 0, 7); s.fillStyle = '#b8351f'; s.fill(); s.clip(); s.imageSmoothingQuality = 'high';
+    if (p.hits || !cols || circles[4]?.includes(p.n)) {
+      const i = (this.faces ??= new Map()).get(key) ?? new Image(); if (!this.faces.has(key)) { this.faces.set(key, i); i.onload = () => { const at = this.cells.get(key); if (at) this.bake(p, key, at); this.soon(); }; i.src = photo(p.photos[0], 250); }
+      if (i.complete && i.naturalWidth) { const n = Math.min(i.naturalWidth, i.naturalHeight); s.drawImage(i, (i.naturalWidth - n) / 2, (i.naturalHeight - n) / 2, n, n, cx - f, cy - f, 2 * f, 2 * f); }
+    } else {
+      let i = this.fine?.ready && this.d * dpr >= 115 ? this.fine : this.plain;
+      if (!i) { i = this.plain = sheetOf('circles'); i.decode().then(() => { i.ready = true; this.reset(); this.soon(); }, () => {}); }
+      if (i.ready) { const n = i.naturalWidth / cols; s.drawImage(i, (p.n % cols) * n, Math.floor(p.n / cols) * n, n, n, cx - f, cy - f, 2 * f, 2 * f); }
+    }
+    s.restore();
+  },
+  soon() { this.later ||= requestAnimationFrame(() => { this.later = 0; if (!this.frame) this.draw(); }); },
+  /** The mark at a point of the map, the topmost one first. Fingers may be a little off. */
+  at(pt) {
+    const m = this._map; if (!m || this.frame && m._animatingZoom) return null;
+    const k = 2 ** m.getZoom(), o = m.getPixelOrigin().subtract(m._getMapPanePos()), r = pinned ? 15 : this.d / 2, slop = matchMedia('(pointer: coarse)').matches ? 5 : 0; let best = null, far = r + slop;
+    for (let i = this.groups.length - 1; i >= 0; i--) { const x = this.groups[i], [a, b] = this.spot(x, k, o), d = Math.hypot(a - pt.x, b - (pinned && x.n < 2 ? 18 : 0) - pt.y); if (d <= r) return x; if (d < far) { far = d; best = x; } }
+    return best;
+  },
+  press(x) {
+    if (x.n < 2) return show(x.p, 'open'); // a group opens up at the first zoom where it comes apart
+    let z = Math.round(map.getZoom()) + 1; const ids = new Set(x.all.map((y) => y.p.id)); while (z < 11 && this.group(z).some((g) => g.n >= x.n && ids.has(g.p.id))) z++;
+    map.setView(L.latLngBounds(x.all.map((y) => y.p.at)).getCenter(), z);
+  },
+  hover(x) { if (x === this.over || (!x && !this.over)) return; this.over = x; const box = this._map.getContainer(); box.classList.toggle('on-mark', !!x); box.title = x ? (x.n > 1 ? T`${x.n} places` : x.p.name) : ''; this.soon(); },
+  light(id) { if (this.hot !== id) { this.hot = id; this.soon(); } },
+});
 
 // Cards on the map. how: 'auto' comes and goes with the zoom. 'open' is the one card in focus, clicked or opened from its photo or the list: the largest size at any zoom, until another one is opened, the map is clicked or it is closed.
 const cards = new Map(), closed = new Set(), CARDS_FROM = 14;
@@ -364,7 +489,6 @@ function mark(c, on = c.how !== 'auto') {
 function dealCards() {
   if (!map || viewing || state.view !== 'map') return;
   const zoom = map.getZoom(), view = map.getSize(), d = dotSize();
-  map.getContainer().style.setProperty('--dot', `${d}px`); sharpen(d);
   if (zoom < CARDS_FROM) closed.clear();
   const taken = [], room = (c, w, h) => { const { x, y } = map.latLngToContainerPoint(c.at); return { l: x - w / 2, r: x + w / 2, t: y - d / 2 - 14 - h, b: y - d / 2 }; };
   const clash = (a) => taken.some((b) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 6 && b.t < a.b + 6);
@@ -387,10 +511,10 @@ function dealCards() {
 let hinted = '';
 function hint(id) {
   if (id === hinted) return;
-  hinted = id; $('#hint')?.remove(); for (const e of document.querySelectorAll('#map .hot')) e.classList.remove('hot');
+  hinted = id; $('#hint')?.remove(); for (const e of document.querySelectorAll('#map .hot')) e.classList.remove('hot'); marks?.light('');
   const p = id && shown.find((x) => x.id === id); if (!p || !map || state.view !== 'map') return;
-  const { x: W, y: H } = map.getSize(), { x, y } = map.latLngToContainerPoint(p.at), inside = x >= 0 && x <= W && y >= 0 && y <= H, m = markers[id];
-  if (inside) (pins.getVisibleParent(m) ?? m)._icon?.classList.add('hot');
+  const { x: W, y: H } = map.getSize(), { x, y } = map.latLngToContainerPoint(p.at), inside = x >= 0 && x <= W && y >= 0 && y <= H;
+  if (inside) marks.light(id);
   const c = cards.get(id); if (c?.how === 'open' && inside) { c.pop.getElement().classList.add('hot'); return; }
   const el = document.createElement('div'); el.id = 'hint'; el.className = inside ? '' : 'far'; el.style.width = `${cardWidth('open')}px`;
   el.innerHTML = `<div>${img(p.photos[0], 500, '').replace('lazy', 'eager')}<p><b>${named(p)}</b>${esc(p.addr || city(p.city))}${here ? `<span class="way">${away(p)}</span>` : ''}</p></div><i></i>`;
@@ -419,7 +543,7 @@ $('#side').addEventListener('focusout', () => hint(''));
 /** One finger zoom: tap, then hold the second tap and move down to zoom in or up to zoom out, around the tapped point. Without moving it is the usual double tap. */
 function tapZoom(m) {
   const el = m.getContainer(), at = (t) => m.mouseEventToContainerPoint(t); let down = null, tap = null, z = null, frame = 0;
-  const free = (e) => !e.target.closest('.dot, .group, .pinned, .leaflet-popup, .leaflet-control, a, button');
+  const free = (e) => !e.target.closest('.dot, .pinned, .leaflet-popup, .leaflet-control, a, button') && !(m === map && e.touches[0] && marks.at(at(e.touches[0])));
   const draw = () => { m._move(z.center, z.zoom, { pinch: true, round: false }); };
   const end = () => {
     if (!z) return; const { from, zoom, center, moved, base } = z; z = null; cancelAnimationFrame(frame);
@@ -453,14 +577,12 @@ function tapZoom(m) {
   el.addEventListener('touchcancel', () => { tap = down = null; end(); }, { capture: true });
 }
 let mapped = '', pinsFor = '';
-const made = new Map(); // a marker for every place, made once
 function drawMap(others = otherGrounds()) {
   if (!map) {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
     L.control.zoom({ position: 'bottomright' }).addTo(map); // at the top it covered the close button of a large card
     ground(map); tapZoom(map);
-    // A group shows the photo of its best known place and a count.
-    pins = L.markerClusterGroup({ animate: matchMedia('(hover: hover)').matches, showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
+    marks = new Marks().addTo(map);
     map.on('moveend resize', () => { dealCards(); listInView(); }).on('movestart zoomstart', () => hint('')).on('click', () => { blur(); dealCards(); });
   }
   dotGrounds(others);
@@ -470,14 +592,7 @@ function drawMap(others = otherGrounds()) {
   for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
   const now = pinned + shown.map((p) => p.id + (p.hits ? p.photos[0][0] : '')).join();
   if (now !== pinsFor) { // the same places in the same order are left alone
-    pinsFor = now; pins.clearLayers(); markers = {};
-    Object.assign(pins.options, pinned ? { maxClusterRadius: 3, disableClusteringAtZoom: 11 } : { maxClusterRadius: 4, disableClusteringAtZoom: 11 }); pins.clearLayers();
-    pins.addLayers(shown.map((p, i) => {
-      const m = markers[p.id] = made.get(p.id) ?? L.marker(p.at, { title: p.name, alt: p.name, riseOnHover: true }).on('click', () => show(p, 'open'));
-      const look = `${pinned} ${p.hits ? p.photos[0][0] : ''}`; if (m.look !== look) { m.setIcon(dot(p)); m.look = look; }
-      made.set(p.id, m); m.place = p; m.rank = i;
-      return m;
-    }));
+    pinsFor = now; marks.set(shown);
   }
   $('#side').innerHTML = (here || !shown.length ? '' : `<button type="button" id="ask">${tr('Show distance from you')}</button>`) + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '', listSizes())}<span><b>${named(p)}</b><span class="spot">${esc(city(p.city))}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${kindsOf(p)}</span></span></button>`).join('') + (others.length ? `<p class="dots">${others.length === 1 ? tr('1 more playground is a green dot on the map.') : T`${others.length} more playgrounds are green dots on the map.`}</p>` : '') + (shown.length || others.length ? '' : byPhoto() && hits?.q !== state.q ? `<p class="none wrap searching">${tr('Looking through the photos…')}</p>` : `<div class="none wrap"><p>${tr(noneText())}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`) + `<p id="nowhere" hidden>${tr('No places in this part of the map. Move or zoom out to find some.')}</p>`;
   $('#side').scrollTo(0, 0);
@@ -485,7 +600,7 @@ function drawMap(others = otherGrounds()) {
   if ((shown.length || others.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : (shown.length ? shown : others).map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
   dealCards(); listInView();
 }
-function pin(id) { hint(''); const m = markers[id]; if (!m) return; if (map.getZoom() < 12) map.setView(m.getLatLng(), 12, { animate: false }); show(m.place, 'open'); }
+function pin(id) { hint(''); const p = shown.find((x) => x.id === id); if (!p) return; if (map.getZoom() < 12) map.setView(p.at, 12, { animate: false }); show(p, 'open'); }
 // Every place has a page of its own, at #its-id. The list or map stays as it was underneath, so Back returns to the same spot.
 let viewing = null, drawnFor = null, spot;
 /** Notes in the browser history where the visitor is, for when they come back. */
@@ -529,8 +644,8 @@ function detail(p, y = 0) {
   spot = L.map('spot', { scrollWheelZoom: false, dragging: !matchMedia('(hover: none)').matches, zoomControl: false }).setView(p.at, 14);
   L.control.zoom({ position: 'topright' }).addTo(spot);
   ground(spot); tapZoom(spot);
-  for (const { x } of near) L.marker(x.at, { icon: dot(x, 0, true), title: x.name, alt: x.name, riseOnHover: true }).on('click', () => go(x.id)).addTo(spot);
-  L.marker(p.at, { icon: dot(p, 0, true), title: p.name, alt: p.name, interactive: false, zIndexOffset: 5000 }).addTo(spot)._icon.classList.add('hot');
+  for (const { x } of near) L.marker(x.at, { icon: dot(x), title: x.name, alt: x.name, riseOnHover: true }).on('click', () => go(x.id)).addTo(spot);
+  L.marker(p.at, { icon: dot(p), title: p.name, alt: p.name, interactive: false, zIndexOffset: 5000 }).addTo(spot)._icon.classList.add('hot');
   scrollTo({ top: y, behavior: 'instant' }); $('h1', el).focus({ preventScroll: true });
   if (!guides) getGuides().then(() => { if (viewing === p) { $('.guide', el).innerHTML = guide(p); if (y && Math.abs(scrollY - y) < 2) scrollTo({ top: y, behavior: 'instant' }); } });
 }
@@ -711,7 +826,6 @@ function fromAddress() {
 translatePage();
 Promise.all([load('data.json'), zh ? load('zh.json').catch(() => ({})) : {}]).then(([data, chinese]) => {
   licences = data.licences; circles = data.circles ?? []; const list = data.places;
-  if (circles[0]) document.documentElement.style.setProperty('--circles', circlesFrom('circles')[1]);
   for (const [group, key, name] of data.kinds) kinds[key] = { group, name: tr(name), words: plain(name).split(/\W+/) };
   places = list.map((p, n) => ({ ...p, n, ...(chinese[p.id] && { en: p.name, name: chinese[p.id][0], desc: chinese[p.id][1] }), kinds: new Set([...p.cats, ...p.tags, ...p.tags.map((k) => kinds[k].group)]), text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c]), ...(zh ? [chinese[p.id], city(p.city), city(p.region), p.tags.map((k) => kinds[k].name)].flat() : [])].join(' ')) }));
   drawCats();
