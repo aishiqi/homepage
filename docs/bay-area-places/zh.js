@@ -2,7 +2,7 @@
 const ZH_TEXTS = {
   'Bay Area Places to Go: Sights, Walks and Family Trips': '湾区去哪玩：景点、散步与亲子出游', 'Bay Area Places to Go': '湾区去哪玩', 'Bay Area places to go': '湾区去哪玩',
   'Sights, walks and family days out, with real photos.': '景点、散步和亲子出游，全部配有实拍照片。',
-  'Search by what is in the photos': '按照片内容搜索', 'Describe a photo': '描述照片内容', 'Best match': '非常匹配', 'Good match': '比较匹配', 'Close match': '有些接近', 'Looking through the photos…': '正在查找照片…', 'Photo search is not working right now. Please try again later.': '照片搜索暂时无法使用，请稍后再试。', 'No photos match.': '没有匹配的照片。', '{} matching photos in {} places': '{1} 个地点，{0} 张匹配的照片', '1 matching photo': '1 张匹配的照片', '{} matching photos': '{0} 张匹配的照片',
+  'Search by what is in the photos': '按照片内容搜索', 'Describe a photo': '描述照片内容', 'Looking through the photos…': '正在查找照片…', 'Photo search is not working right now. Please try again later.': '照片搜索暂时无法使用，请稍后再试。', 'No photos match.': '没有匹配的照片。', '{} matching photos in {} places': '{1} 个地点，{0} 张匹配的照片', '1 matching photo': '1 张匹配的照片', '{} matching photos': '{0} 张匹配的照片',
   'Search': '搜索', 'Search places': '搜索地点', 'Filter': '筛选', 'Location': '地区', 'All locations': '所有地区', 'All of {}': '{0}全部', 'Distance from you': '与您的距离', 'Any distance': '不限距离',
   '2 miles': '2 英里', '5 miles': '5 英里', '10 miles': '10 英里', '25 miles': '25 英里', '50 miles': '50 英里', 'Clear filters': '清除筛选',
   'Sort by': '排序', 'Top picks': '精选推荐', 'Nearest to me': '离我最近', 'Name A–Z': '按名称', 'City A–Z': '按城市', 'Most photos': '照片最多',
