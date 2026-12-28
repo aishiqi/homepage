@@ -183,3 +183,13 @@ footer { background: light-dark(#17252b, #0c0f10); color: #dbe4e7; padding-block
 /* The larger photos in the list beside the map */
 .big .item { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block: 14px 16px; contain-intrinsic-size: auto 370px; } .big .item img { width: 100%; height: auto; aspect-ratio: 3 / 2; } .big .item b { font-size: 19px; }
 @media (max-width: 720px) { .big .item { flex-basis: 260px; padding: 8px 8px 10px; } .big .item img { aspect-ratio: 16 / 9; } .big .item b { font-size: 17px; -webkit-line-clamp: 1; } }
+
+/* Detailed categories: after the chosen group on the line, by group under More, and on each place's page */
+#cats .fine { background: none; box-shadow: inset 0 0 0 1.5px var(--line); } #cats .fine[aria-pressed=true] { background: var(--red); box-shadow: none; }
+#cats [aria-expanded=true]:not([aria-pressed=true]) { background: none; color: var(--link); box-shadow: inset 0 0 0 1.5px var(--link); }
+#all-cats { width: min(860px, 100%); max-height: var(--room, 70dvh); overflow-y: auto; overscroll-behavior: contain; display: block; padding: 14px 18px; } #all-cats > div { columns: 3 230px; column-gap: 26px; }
+#all-cats[hidden] { display: none; } #all-cats section { break-inside: avoid; margin-bottom: 14px; } #all-cats h2 { margin: 0; font: inherit; }
+#all-cats button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 10px; background: none; text-align: left; } #all-cats h2 button { font-size: 17px; color: var(--link); } #all-cats h2 [aria-pressed=true] { color: #fff; }
+#all-cats button:hover { background: var(--hush); } #all-cats [aria-pressed=true], #all-cats [aria-pressed=true]:hover { background: var(--red); } #all-cats small { color: var(--soft); font-size: 13.5px; } #all-cats [aria-pressed=true] small { color: inherit; }
+.labels { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; } .labels button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--hush); font-size: 15px; } .labels button:hover { color: var(--link); }
+@media (hover: none) { #all-cats button { min-height: 44px; } .labels button { min-height: 40px; border-radius: 20px; } }

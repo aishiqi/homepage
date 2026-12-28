@@ -1,6 +1,6 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
-const CATS = { s: 'Sights', w: 'Walks', f: 'Family & kids', b: 'Beaches', p: 'Parks', v: 'Views', r: 'Redwoods', a: 'Animals', m: 'Museums', n: 'Towns', h: 'History', e: 'Food & wine' };
+const CATS = { s: 'Sights', w: 'Walks', f: 'Family & kids', b: 'Beaches', o: 'Activities', g: 'Nature', p: 'Parks', v: 'Views', r: 'Redwoods', a: 'Animals', m: 'Museums', n: 'Towns', h: 'History', e: 'Food & wine' };
 const FEED_STEP = 8;
 
 // A photo is [path on Commons, width, height, author, license, license address].
@@ -89,7 +89,7 @@ function shots(p) {
 }
 const CHEVRON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg>';
 /** Loads the photos on the next page before it is reached. */
-function ready(row, page) { for (const e of row.children[page]?.querySelectorAll('img[data-src]') ?? []) { e.src = e.dataset.src; e.removeAttribute('data-src'); } for (const e of row.children[page]?.querySelectorAll('img[loading=lazy]') ?? []) e.loading = 'eager'; }
+function ready(row, page) { for (const e of row.children[page]?.querySelectorAll('img[data-src]') ?? []) { e.src = e.dataset.src; e.removeAttribute('data-src'); } for (const e of row.children[page]?.querySelectorAll('img[data-srcset]') ?? []) { e.srcset = e.dataset.srcset; e.removeAttribute('data-srcset'); } for (const e of row.children[page]?.querySelectorAll('img[loading=lazy]') ?? []) e.loading = 'eager'; }
 function turned(row) {
   const strip = row.parentElement, last = row.children.length - 1, now = Math.round(row.scrollLeft / row.clientWidth);
   ready(row, now); ready(row, now + 1);
@@ -134,12 +134,13 @@ function drawMore() {
 const moreSeen = new IntersectionObserver(([e]) => { if (e.isIntersecting) fill(); }, { rootMargin: '1200px' });
 function fill() { if (!viewing && state.view === 'list' && drawMore()) requestAnimationFrame(() => { if ($('#more').getBoundingClientRect().top < innerHeight + 1200) fill(); }); }
 
-const fits = (p, s) => (!s.within || p.miles <= +s.within) && (!s.cat || p.cats.includes(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w));
+const fits = (p, s) => (!s.within || p.miles <= +s.within) && (!s.cat || p.kinds.has(s.cat)) && (!s.area || s.area === p.region || s.area === `${p.region}/${p.city}`) && plain(s.q).split(/\s+/).every((w) => p.text.includes(w) || (w.length > 3 && !/\s/.test(s.q.trim()) && p.tags.some((k) => kinds[k].words.some((x) => x.startsWith(w)))));
 function apply() {
   shown = places.filter((p) => fits(p, state)); if (SORTS[state.sort]) shown.sort(SORTS[state.sort]); drawn = 0;
   $('#feed').innerHTML = shown.length ? '' : '<div class="none"><p>No places match all of these filters.</p><button type="button" id="clear">Show all places</button></div>';
   $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : '';
-  for (const b of document.querySelectorAll('[data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
+  fillCats();
+  for (const b of document.querySelectorAll('#cats [data-cat], #all-cats [data-cat]')) b.setAttribute('aria-pressed', b.dataset.cat === state.cat);
   $('#area').value = state.area; for (const key of ['sort', 'within']) $(`#${key}`).value = (waiting[key] ?? { value: state[key] }).value;
   const set = !!state.area + !!state.within; $('#filtered').textContent = set; $('#filtered').hidden = $('#unfilter').hidden = !set;
   if (!typing && $('#q').value !== state.q) $('#q').value = state.q;
@@ -159,16 +160,24 @@ function ground(m) {
   m.ground?.remove(); m.getContainer().classList.toggle('sky', satellite);
   const more = { maxZoom: 19, updateWhenZooming: false, keepBuffer: 3 };
   m.ground = (satellite
-    ? L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', { ...more, maxNativeZoom: 16, attribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>' })
+    ? L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', { ...more, maxNativeZoom: 16, detectRetina: true, attribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>' })
     : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { ...more, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' })).addTo(m);
 }
 /** A round photo on the map. */
 let pinned = localStorage.getItem('markers') === 'pins'; // red pins in place of round photos
-let circles = []; // all round photos in one picture: its version, columns and rows
+let circles = []; // all round photos in one picture: its version, columns, rows and whether there is a larger one
+const circlesFrom = (name) => { const u = new URL(`${name}.webp?${circles[0]}`, location.href); return [u, `url("${u}") 0 0 / ${circles[1] * 100}% ${circles[2] * 100}%`]; };
+/** Close up, sharp screens such as a phone's need the round photos with more pixels. They are fetched only then. */
+let fine;
+function sharpen(d) {
+  if (fine || pinned || !circles[3] || d * devicePixelRatio < 115) return;
+  const [u, css] = circlesFrom('circles-large'); fine = new Image(); fine.src = u;
+  fine.decode().then(() => document.documentElement.style.setProperty('--circles', css), () => { fine = null; });
+}
 function dot(p, count, alone) {
   if (pinned && count) { const d = count < 10 ? 30 : count < 50 ? 36 : 42; return L.divIcon({ html: `<span>${count}</span>`, className: 'group', iconSize: [d, d] }); }
   if (pinned) return L.divIcon({ className: 'pinned', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] });
-  const [, cols, rows] = circles, face = alone || !cols ? `<img src="${photo(p.photos[0], 120)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
+  const [, cols, rows] = circles, face = alone || !cols ? `<img src="${photo(p.photos[0], 250)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
   return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: face + (count ? `<span>${count}</span>` : '') });
 }
 
@@ -189,12 +198,14 @@ function focusOn(c) {
   blur(c); c.how = 'open'; size(c); mark(c); dealCards();
   c.pop.options.autoPan = true; c.pop._adjustPan(); // it grew, so keep all of it in sight
 }
+/** How wide a photo is drawn on a card, so the browser takes one with enough pixels for the screen. Wide photos are cut at the sides, so they are drawn wider than the card. */
+const slideWidth = (f, card) => Math.round(Math.max(card, card * 0.66 * f[1] / f[2]));
 function show(p, how) {
   if (how === 'open') blur(cards.get(p.id));
   let c = cards.get(p.id);
   if (c) { if (how === 'open') focusOn(c); return c; }
   const box = document.createElement('div'), n = p.photos.length;
-  box.innerHTML = `<div class="strip"><div class="shots" role="link" tabindex="0" aria-label="Details of ${esc(p.name)}">${p.photos.map((f, i) => `<div class="slide"><img ${i ? 'data-' : ''}src="${photo(f, 500)}" alt="${esc(p.name)}, photo ${i + 1}" decoding="async"></div>`).join('')}</div>${n > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photo of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="Next photo of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${n}</span>` : ''}</div>
+  box.innerHTML = `<div class="strip"><div class="shots" role="link" tabindex="0" aria-label="Details of ${esc(p.name)}">${p.photos.map((f, i) => `<div class="slide"><img ${i ? 'data-' : ''}srcset="${[500, 960, 1280].filter((w, j) => !j || f[1] > w).map((w) => `${photo(f, w)} ${Math.min(w, f[1])}w`).join(',')}" sizes="${slideWidth(f, cardWidth(how))}px" alt="${esc(p.name)}, photo ${i + 1}" decoding="async"></div>`).join('')}</div>${n > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photo of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="Next photo of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${n}</span>` : ''}</div>
   <div class="about"><b>${esc(p.name)}</b><div class="more"><p>${esc(p.addr || p.city)}</p><p class="way">${away(p)}</p></div></div>`;
   c = { p, how, at: 0, pop: L.popup({ autoClose: false, closeOnClick: false, autoPan: how === 'open' && !returning, autoPanPadding: [16, 16], minWidth: 0, maxWidth: 400, offset: [0, 5 - dotSize() / 2] }).setLatLng(p.at).setContent(box) };
   cards.set(p.id, c);
@@ -239,6 +250,7 @@ function size(c) {
   const box = c.pop.getContent(), row = $('.shots', box), at = c.at;
   $('.way', box).textContent = away(c.p);
   c.width = cardWidth(c.how); box.style.width = `${c.width}px`; box.className = `mini ${c.how}`;
+  row.querySelectorAll('img').forEach((el, i) => { el.sizes = `${slideWidth(c.p.photos[i], c.width)}px`; });
   c.pop.options.offset = [0, 5 - dotSize() / 2];
   c.pop._updateLayout(); c.pop._updatePosition(); // update() would put the content in again and lose the photo
   row.scrollTo({ left: at * row.clientWidth, behavior: 'instant' });
@@ -253,7 +265,7 @@ function mark(c, on = c.how !== 'auto') {
 function dealCards() {
   if (!map || viewing || state.view !== 'map') return;
   const zoom = map.getZoom(), view = map.getSize(), d = dotSize();
-  map.getContainer().style.setProperty('--dot', `${d}px`);
+  map.getContainer().style.setProperty('--dot', `${d}px`); sharpen(d);
   if (zoom < CARDS_FROM) closed.clear();
   const taken = [], room = (c, w, h) => { const { x, y } = map.latLngToContainerPoint(c.at); return { l: x - w / 2, r: x + w / 2, t: y - d / 2 - 14 - h, b: y - d / 2 }; };
   const clash = (a) => taken.some((b) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 6 && b.t < a.b + 6);
@@ -371,7 +383,7 @@ function detail(p, y = 0) {
   const tile = (f, i, width) => `<button type="button" data-one="${i}" data-id="${p.id}" aria-label="Photo ${i + 1} of ${esc(p.name)}" style="aspect-ratio:${f[1]}/${f[2]}">${i ? img(f, width, '') : img(f, width, '', '(max-width:900px) 100vw, 64vw').replace('lazy', 'eager')}</button>`;
   const el = $('#detail'); el.hidden = false;
   el.innerHTML = `<div class="top"><div class="wrap"><button type="button" id="leave">${CHEVRON}${history.state?.inside ? 'Back' : 'All places'}</button></div></div>
-  <div class="wrap"><h1 tabindex="-1">${esc(p.name)}</h1><p class="where">${where(p)}</p>
+  <div class="wrap"><h1 tabindex="-1">${esc(p.name)}</h1><p class="where">${where(p)}</p>${p.tags.length ? `<div class="labels" role="group" aria-label="Categories of this place">${p.tags.map((k) => `<button type="button" data-kind="${k}">${esc(kinds[k].name)}</button>`).join('')}</div>` : ''}
   <div class="lead"><div class="hero">${tile(p.photos[0], 0, 960)}</div>
   <div class="facts"><p class="desc">${esc(p.desc)}</p><p class="addr">${esc([p.addr || p.city, away(p)].filter(Boolean).join(' · '))}</p><div class="acts"><button type="button" data-map="${p.id}">On the map</button>${links(p)}</div><div id="spot" role="region" aria-label="Map around ${esc(p.name)}"></div></div></div>
   <div class="guide">${guide(p)}</div>
@@ -432,6 +444,20 @@ one.addEventListener('touchstart', (e) => { from = e.touches.length === 1 ? e.to
 one.addEventListener('touchend', (e) => { if (from === null || visualViewport.scale > 1.05) return; const d = e.changedTouches[0].clientX - from; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); });
 
 /** Shows More when the categories do not fit on one line, and keeps the chosen one in sight. */
+const kinds = {}; // the detailed categories: group, name
+const inGroup = (g) => Object.entries(kinds).filter(([, k]) => k.group === g);
+const chip = (c, name, more = '') => `<button type="button" data-cat="${c}"${more}>${esc(name)}</button>`;
+/** The line of categories: right after the chosen one come its detailed ones. More lists everything. */
+function drawCats() {
+  const count = (c) => places.filter((p) => p.kinds.has(c)).length, groups = Object.keys(CATS).filter(count);
+  $('#all-cats').innerHTML = '<div>' + chip('', 'All places') + groups.map((g) => `<section><h2>${chip(g, CATS[g])}</h2>${inGroup(g).map(([k, { name }]) => chip(k, name).replace('</button>', ` <small>${count(k)}</small></button>`)).join('')}</section>`).join('') + '</div>';
+  fillCats();
+}
+function fillCats() {
+  const open = kinds[state.cat]?.group ?? state.cat, row = $('#cats'); if (row.dataset.open === open) return;
+  row.dataset.open = open;
+  row.innerHTML = chip('', 'All') + Object.keys(CATS).filter((g) => places.some((p) => p.kinds.has(g))).map((g) => chip(g, CATS[g], g === open ? ' aria-expanded="true"' : '') + (g === open ? inGroup(g).map(([k, { name }]) => chip(k, name, ' class="fine"')).join('') : '')).join('');
+}
 function fitCats() {
   const row = $('#cats'), more = $('#more-cats');
   more.hidden = true; more.hidden = row.scrollWidth <= row.clientWidth + 1;
@@ -446,7 +472,7 @@ for (const m of document.querySelectorAll('.menu')) $('button', m).onclick = () 
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu')) openMenu(); });
 document.addEventListener('focusin', (e) => { if (!e.target.closest('.menu')) openMenu(); });
 addEventListener('keydown', (e) => { const m = $('.menu:has([aria-expanded=true])'); if (e.key === 'Escape' && m) { openMenu(); $('button', m).focus(); } });
-function openCats(yes) { $('#all-cats').hidden = !yes; $('#more-cats').setAttribute('aria-expanded', yes); }
+function openCats(yes) { const box = $('#all-cats'); box.hidden = !yes; if (yes) box.style.setProperty('--room', `${Math.max(260, innerHeight - box.getBoundingClientRect().top - 14)}px`), box.scrollTo(0, 0), $('[aria-pressed=true]', box)?.scrollIntoView({ block: 'nearest' }); $('#more-cats').setAttribute('aria-expanded', yes); }
 $('#more-cats').onclick = () => openCats($('#all-cats').hidden);
 addEventListener('resize', fitCats);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#all-cats').hidden) { openCats(false); $('#more-cats').focus(); } });
@@ -468,11 +494,12 @@ document.addEventListener('click', (e) => {
     remember(); history.pushState(null, '', location.pathname + location.search); closeDetail(); // Back returns to the list or page this was opened from
     change({ view: 'map', ...(shown.some((p) => p.id === d.map) ? {} : { q: '', cat: '', area: '', within: '' }) }); pin(d.map);
   }
+  else if (d.kind) { remember(); history.pushState(null, '', location.pathname + location.search); closeDetail(); change({ cat: d.kind, q: '', area: '', within: '' }); }
   else if (b.id === 'ask') { b.classList.add('busy'); locate().then(apply, (e) => { b.classList.remove('busy'); note(e.code === 1 ? 'To show distances, allow this site to use your location in your browser settings.' : 'Your location could not be found. Please try again.'); }); }
   else if (b.id === 'leave') { if (history.state?.inside) history.back(); else { remember(); history.pushState(null, '', location.pathname + location.search); fromAddress(); } }
   else if (d.pin) pin(d.pin);
   else if (d.read) go(d.read);
-  else if ('cat' in d) change({ cat: d.cat === state.cat ? '' : d.cat });
+  else if ('cat' in d) change({ cat: d.cat === state.cat ? kinds[d.cat]?.group ?? '' : d.cat });
   else if (b.id === 'clear' || b.id === 'unfilter') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ area: '', within: '', ...(b.id === 'clear' ? { q: '', cat: '' } : {}) }); if (b.id === 'unfilter') openMenu(); }
 });
 $('#inview').onclick = () => { inView = !inView; localStorage.setItem('in-view', inView ? 1 : 0); showMarkers(); listInView(); };
@@ -492,7 +519,7 @@ function fromAddress() {
   if (byId(h)) return detail(byId(h), was?.y);
   const asLeft = viewing && drawnFor === location.hash; closeDetail();
   if (asLeft) { if (state.view === 'map') { map.invalidateSize({ pan: false }); dealCards(); listInView(); } else fill(); scrollTo({ top: was?.y ?? 0, behavior: 'instant' }); return; } // still as it was left
-  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
+  Object.assign(state, { q: s.get('q') ?? '', cat: CATS[s.get('cat')] || Object.hasOwn(kinds, s.get('cat')) ? s.get('cat') : '', area: s.get('area') ?? '', within: here && [...$('#within').options].some((o) => o.value === s.get('within')) ? s.get('within') : '', sort: SORTS[s.get('sort')] && (s.get('sort') !== 'near' || here) ? s.get('sort') : '', view: s.get('view') === 'map' ? 'map' : 'list' });
   if (![...$('#area').options].some((o) => o.value === state.area)) state.area = '';
   apply();
   if (was?.map && state.view === 'map') backToMap(was.map);
@@ -501,9 +528,10 @@ function fromAddress() {
 }
 fetch('data.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => {
   licences = data.licences; circles = data.circles ?? []; const list = data.places;
-  if (circles[0]) document.documentElement.style.setProperty('--circles', `url("${new URL(`circles.webp?${circles[0]}`, location.href)}") 0 0 / ${circles[1] * 100}% ${circles[2] * 100}%`);
-  places = list.map((p, n) => ({ ...p, n, text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
-  $('#all-cats').innerHTML = $('#cats').innerHTML = `<button type="button" data-cat="">All</button>${Object.entries(CATS).filter(([c]) => places.some((p) => p.cats.includes(c))).map(([c, t]) => `<button type="button" data-cat="${c}">${esc(t)}</button>`).join('')}`;
+  if (circles[0]) document.documentElement.style.setProperty('--circles', circlesFrom('circles')[1]);
+  for (const [group, key, name] of data.kinds) kinds[key] = { group, name, words: plain(name).split(/\W+/) };
+  places = list.map((p, n) => ({ ...p, n, kinds: new Set([...p.cats, ...p.tags, ...p.tags.map((k) => kinds[k].group)]), text: plain([p.name, p.city, p.region, p.addr, p.desc, ...[...p.cats].map((c) => CATS[c])].join(' ')) }));
+  drawCats();
   const areas = {};
   for (const p of places) (areas[p.region] ??= new Set()).add(p.city);
   $('#area').innerHTML = `<option value="">All locations</option>${Object.entries(areas).map(([r, set]) => (set.size === 1 && set.has(r) ? `<option>${esc(r)}</option>` : `<optgroup label="${esc(r)}"><option value="${esc(r)}">All of ${esc(r)}</option>${[...set].sort().map((c) => `<option value="${esc(`${r}/${c}`)}">${esc(c)}</option>`).join('')}</optgroup>`)).join('')}`;
