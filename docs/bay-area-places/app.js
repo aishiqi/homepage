@@ -209,7 +209,7 @@ function ground(m) {
 }
 /** A round photo on the map. */
 let pinned = localStorage.getItem('markers') === 'pins'; // red pins in place of round photos
-let circles = []; // all round photos in one picture: its version, columns, rows and whether there is a larger one
+let circles = []; // all round photos in one picture: its version, columns, rows, whether there is a larger one, and the places not in it yet
 const circlesFrom = (name) => { const u = new URL(`${name}.webp?${circles[0]}`, BASE); return [u, `url("${u}") 0 0 / ${circles[1] * 100}% ${circles[2] * 100}%`]; };
 /** Close up, sharp screens such as a phone's need the round photos with more pixels. They are fetched only then. */
 let fine;
@@ -221,7 +221,7 @@ function sharpen(d) {
 function dot(p, count, alone) {
   if (pinned && count) { const d = count < 10 ? 30 : count < 50 ? 36 : 42; return L.divIcon({ html: `<span>${count}</span>`, className: 'group', iconSize: [d, d] }); }
   if (pinned) return L.divIcon({ className: 'pinned', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] });
-  const [, cols, rows] = circles, face = alone || !cols ? `<img src="${photo(p.photos[0], 250)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
+  const [, cols, rows] = circles, face = alone || !cols || circles[4]?.includes(p.n) ? `<img src="${photo(p.photos[0], 250)}" alt="" decoding="async">` : `<i style="background-position:${((p.n % cols) / (cols - 1)) * 100}% ${(Math.floor(p.n / cols) / (rows - 1)) * 100}%"></i>`;
   return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: face + (count ? `<span>${count}</span>` : '') });
 }
 
