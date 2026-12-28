@@ -151,23 +151,37 @@ function apply() {
   state.view === 'map' ? drawMap() : fill();
 }
 /** Changing a filter far down the feed brings the start of the new results into view. */
-function change(part) { history.replaceState(null, ''); Object.assign(state, part); const top = $('.mast').offsetHeight; apply(); if (state.view === 'map' || scrollY > top) scrollTo(0, top); }
+function change(part) { history.replaceState(null, ''); Object.assign(state, part); const was = scrollY; apply(); const top = $('.mast').offsetHeight; if (state.view === 'map' || was > top) scrollTo(0, top); }
 
 /** A round photo on the map. */
-function dot(p, count) { return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: `<img src="${photo(p.photos[0], 120)}" alt="" decoding="async">${count ? `<span>${count}</span>` : ''}` }); }
-
-// Cards on the map. how: 'auto' comes and goes with the zoom, 'open' was opened from its photo or the list and gives way to the next one, 'kept' was clicked and stays until it is closed.
-const cards = new Map(), closed = new Set(), CARDS_FROM = 14;
-/** Card width at this zoom: larger when closer, and never more than about half the map. */
-function cardWidth(how) {
-  const { x, y } = map.getSize(), grown = 170 + Math.max(0, map.getZoom() - CARDS_FROM) * 45;
-  return Math.round(Math.min(how === 'auto' ? grown : Math.max(250, grown), 340, x - 32, Math.max(how === 'auto' ? 160 : 230, (y / 2 - 120) / 0.66)));
+let pinned = localStorage.getItem('markers') === 'pins'; // red pins in place of round photos
+function dot(p, count) {
+  if (pinned && count) { const d = count < 10 ? 30 : count < 50 ? 36 : 42; return L.divIcon({ html: `<span>${count}</span>`, className: 'group', iconSize: [d, d] }); }
+  if (pinned) return L.divIcon({ className: 'pinned', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] });
+  return L.divIcon({ className: `dot${count ? ' many' : ''}`, iconSize: null, html: `<img src="${photo(p.photos[0], 120)}" alt="" decoding="async">${count ? `<span>${count}</span>` : ''}` });
 }
-const dotSize = () => (map.getZoom() < 11 ? 36 : map.getZoom() < CARDS_FROM ? 44 : 54);
+
+// Cards on the map. how: 'auto' comes and goes with the zoom. 'open' is the one card in focus, clicked or opened from its photo or the list: the largest size at any zoom, until another one is opened, the map is clicked or it is closed.
+const cards = new Map(), closed = new Set(), CARDS_FROM = 14;
+/** The card in focus is as large as fits. The others grow with the zoom, to about half the map at most. */
+function cardWidth(how) {
+  const { x, y } = map.getSize();
+  if (how === 'open') return Math.round(Math.max(220, Math.min(340, x - 32, (y - dotSize() - 175) / 0.66)));
+  const grown = 170 + Math.max(0, map.getZoom() - CARDS_FROM) * 45;
+  return Math.round(Math.min(grown, 340, x - 32, Math.max(160, (y / 2 - 120) / 0.66)));
+}
+const dotSize = () => (pinned ? 62 : map.getZoom() < 11 ? 36 : map.getZoom() < CARDS_FROM ? 44 : 54);
+/** Lets go of the card in focus: close up it becomes a normal card again, further out it goes away. */
+function blur(except) { for (const c of [...cards.values()]) if (c.how === 'open' && c !== except) { c.how = 'auto'; c.pop.options.autoPan = false; size(c); mark(c); } }
+function focusOn(c) {
+  if (c.how === 'open' || !cards.has(c.p.id)) return;
+  blur(c); c.how = 'open'; size(c); mark(c); dealCards();
+  c.pop.options.autoPan = true; c.pop._adjustPan(); // it grew, so keep all of it in sight
+}
 function show(p, how) {
-  if (how === 'open') for (const c of [...cards.values()]) if (c.how === 'open' && c.p !== p) drop(c);
+  if (how === 'open') blur(cards.get(p.id));
   let c = cards.get(p.id);
-  if (c) { if (how === 'open' && c.how === 'auto') { c.how = 'open'; size(c); mark(c); dealCards(); } return c; }
+  if (c) { if (how === 'open') focusOn(c); return c; }
   const box = document.createElement('div'), n = p.photos.length;
   box.innerHTML = `<div class="strip"><div class="shots">${p.photos.map((f, i) => `<div class="slide"><img ${i ? 'data-' : ''}src="${photo(f, 500)}" alt="${esc(p.name)}, photo ${i + 1}" decoding="async"></div>`).join('')}</div>${n > 1 ? `<button type="button" class="turn back" data-turn="-1" aria-label="Previous photo of ${esc(p.name)}" hidden>${CHEVRON}</button><button type="button" class="turn" data-turn="1" aria-label="Next photo of ${esc(p.name)}">${CHEVRON}</button><span class="at" aria-hidden="true">1 / ${n}</span>` : ''}</div>
   <div class="about"><b>${esc(p.name)}</b><div class="more"><p>${esc(p.addr || p.city)}</p><p class="acts"><button type="button" data-read="${p.id}" aria-label="Details of ${esc(p.name)}">Details</button>${links(p).split('</a>')[0]}</a></p></div></div>`;
@@ -183,9 +197,8 @@ function show(p, how) {
   row.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.stopPropagation(); });
   el.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && row.contains(e.target)) { e.stopPropagation(); turned(row); } }, { passive: true });
   row.addEventListener('scroll', () => { if (row.clientWidth) c.at = Math.round(row.scrollLeft / row.clientWidth); }, { passive: true });
-  const keep = () => { if (c.how === 'kept' || !cards.has(p.id)) return; c.how = 'kept'; size(c); mark(c); dealCards(); };
-  el.addEventListener('click', (e) => { if (!e.target.closest('.leaflet-popup-close-button, [data-read]')) keep(); });
-  row.addEventListener('touchend', () => { if (row.scrollLeft % row.clientWidth > 8) keep(); }, { passive: true }); // swiping counts as well
+  el.addEventListener('click', (e) => { if (!e.target.closest('.leaflet-popup-close-button, [data-read]')) focusOn(c); });
+  row.addEventListener('touchend', () => { if (row.scrollLeft % row.clientWidth > 8) focusOn(c); }, { passive: true }); // swiping counts as well
   mark(c);
   if (how === 'open') dealCards();
   return c;
@@ -205,7 +218,7 @@ function mark(c, on = c.how !== 'auto') {
   const was = row.hasAttribute('aria-current'); row.toggleAttribute('aria-current', on);
   if (on && !was) row.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
-/** Close up, opens cards for the places in sight wherever there is room, best known first. Further out, only the opened and kept ones stay. */
+/** Close up, opens cards for the places in sight wherever there is room, best known first. Further out, only the one in focus stays. */
 function dealCards() {
   if (!map || viewing || state.view !== 'map') return;
   const zoom = map.getZoom(), view = map.getSize(), d = dotSize();
@@ -264,13 +277,14 @@ let mapped = '';
 function drawMap() {
   if (!map) {
     map = L.map('map', { zoomControl: false }).setView([37.75, -122.3], 9);
-    L.control.zoom({ position: 'topright' }).addTo(map);
+    L.control.zoom({ position: 'bottomright' }).addTo(map); // at the top it covered the close button of a large card
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
     // A group shows the photo of its best known place and a count.
-    pins = L.markerClusterGroup({ maxClusterRadius: 16, disableClusteringAtZoom: 13, showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
-    map.on('moveend resize', dealCards).on('movestart zoomstart', () => hint('')).on('click', () => { for (const c of cards.values()) if (c.how === 'open') drop(c); });
+    pins = L.markerClusterGroup({ showCoverageOnHover: false, iconCreateFunction: (c) => dot(c.getAllChildMarkers().reduce((a, m) => (m.rank < a.rank ? m : a)).place, c.getChildCount()) }).addTo(map);
+    map.on('moveend resize', dealCards).on('movestart zoomstart', () => hint('')).on('click', () => { blur(); dealCards(); });
   }
   const set = shown.map((p) => p.id).sort().join() + nearMe() + state.within, sameSet = set === mapped; mapped = set;
+  Object.assign(pins.options, pinned ? { maxClusterRadius: 9, disableClusteringAtZoom: 12 } : { maxClusterRadius: 16, disableClusteringAtZoom: 13 });
   hint(''); map.invalidateSize(); pins.clearLayers(); markers = {};
   meDot?.remove(); meDot = nearMe() ? L.layerGroup([...(state.within ? [L.circle(here, { radius: state.within * 1609.344, interactive: false, color: '#1a6fd6', weight: 2, fillOpacity: 0.05 })] : []), L.circleMarker(here, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a6fd6', fillOpacity: 1 }).bindTooltip('You are here')]).addTo(map) : null;
   for (const c of [...cards.values()]) shown.includes(c.p) ? size(c) : drop(c);
@@ -300,7 +314,7 @@ function remember() {
   history.replaceState(was, '');
 }
 function go(id) {
-  const c = !viewing && cards.get(id); if (c && c.how === 'auto') { c.how = 'open'; size(c); mark(c); }
+  const c = !viewing && cards.get(id); if (c && c.how === 'auto') { blur(); c.how = 'open'; size(c); mark(c); }
   remember(); history.pushState({ inside: 1 }, '', `#${id}`); detail(byId(id));
 }
 function detail(p, y = 0) {
@@ -337,7 +351,7 @@ let returning = false;
 function backToMap(m) {
   returning = true;
   map.setView(m.at, m.zoom, { animate: false });
-  for (const [id, how, at] of m.cards) { const p = shown.find((x) => x.id === id); if (!p) continue; const c = show(p, how); c.how = how; c.at = at; size(c); mark(c); }
+  for (const [id, , at] of m.cards) { const p = shown.find((x) => x.id === id); if (!p) continue; const c = show(p, 'open'); c.at = at; size(c); }
   returning = false; dealCards();
 }
 
@@ -395,6 +409,7 @@ document.addEventListener('click', (e) => {
   if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); go(a.dataset.go); return; }
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.marker) { pinned = d.marker === 'pins'; localStorage.setItem('markers', d.marker); showMarkers(); drawMap(); return; }
   if (d.size) { photoSize = d.size; localStorage.setItem('photo-size', photoSize); layOut(); return; }
   if (d.turn) { const row = b.parentElement.firstElementChild; row.scrollTo({ left: (Math.round(row.scrollLeft / row.clientWidth) + +d.turn) * (row.clientWidth + parseFloat(getComputedStyle(row).columnGap)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   else if ('all' in d) showAll(byId(d.id));
@@ -410,6 +425,8 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'clear' || b.id === 'unfilter') { delete waiting.within; $('#ranging').classList.remove('busy'); change({ area: '', within: '', ...(b.id === 'clear' ? { q: '', cat: '' } : {}) }); if (b.id === 'unfilter') openMenu(); }
 });
 $('#wide').onclick = () => { wide = !wide; localStorage.setItem('wide', wide ? 1 : 0); layOut(); };
+function showMarkers() { for (const b of document.querySelectorAll('[data-marker]')) b.setAttribute('aria-pressed', (b.dataset.marker === 'pins') === pinned); }
+showMarkers();
 addEventListener('resize', layOut);
 $('#to-list').onclick = () => change({ view: 'list' }); $('#to-map').onclick = () => change({ view: 'map' });
 $('#area').onchange = (e) => change({ area: e.target.value });
