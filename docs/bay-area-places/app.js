@@ -380,7 +380,7 @@ function drawMap(others = otherGrounds()) {
   const now = pinned + shown.map((p) => p.id).join();
   if (now !== pinsFor) { // the same places in the same order are left alone
     pinsFor = now; pins.clearLayers(); markers = {};
-    Object.assign(pins.options, pinned ? { maxClusterRadius: 9, disableClusteringAtZoom: 12 } : { maxClusterRadius: 16, disableClusteringAtZoom: 13 }); pins.clearLayers();
+    Object.assign(pins.options, pinned ? { maxClusterRadius: 5, disableClusteringAtZoom: 11 } : { maxClusterRadius: 8, disableClusteringAtZoom: 12 }); pins.clearLayers();
     pins.addLayers(shown.map((p, i) => {
       const m = markers[p.id] = made.get(p.id) ?? L.marker(p.at, { title: p.name, alt: p.name, riseOnHover: true }).on('click', () => show(p, 'open'));
       if (m.pinned !== pinned) { m.setIcon(dot(p)); m.pinned = pinned; }

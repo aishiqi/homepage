@@ -106,7 +106,7 @@ button, a, input, select { touch-action: manipulation; }
 .dot { width: var(--dot, 36px); height: var(--dot, 36px); margin: calc(var(--dot, 36px) / -2) 0 0 calc(var(--dot, 36px) / -2); border-radius: 50%; border: 2.5px solid #fff; background: var(--red); box-shadow: 0 1px 5px #0008; }
 .dot i { display: block; height: 100%; border-radius: 50%; background: var(--circles); }
 .leaflet-container .dot img { display: block; width: 100% !important; height: 100%; object-fit: cover; border-radius: 50%; } .dot:hover { border-color: var(--red); }
-.many span { position: absolute; top: -7px; right: -9px; min-width: 21px; padding: 0 5px; border-radius: 11px; background: var(--red); color: #fff; font: 600 12px/21px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 1.5px #fff; }
+.many span { position: absolute; top: -4px; right: -5px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: var(--red); color: #fff; font: 500 10px/16px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 1px #fff; }
 .pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 4px; rotate: -45deg; background: var(--red); border: 2.5px solid #fff; box-shadow: 0 2px 6px #0007; } .pinned:hover .pin, .pinned.hot .pin { background: #17252b; scale: 1.25; } .pinned.hot { z-index: 9500 !important; }
 .leaflet-marker-icon.group { z-index: 9000 !important; } .group { display: grid; place-items: center; border-radius: 50%; background: var(--red); border: 3px solid #fff; color: #fff; font: 600 15px var(--round); box-shadow: 0 2px 6px #0007; } .group.hot { background: #17252b; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); } .leaflet-popup-content-wrapper { padding: 0; overflow: hidden; border-radius: 14px; }
