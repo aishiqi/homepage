@@ -595,7 +595,7 @@ function drawMap(others = otherGrounds()) {
     pinsFor = now; marks.set(shown);
   }
   $('#side').innerHTML = (here || !shown.length ? '' : `<button type="button" id="ask">${tr('Show distance from you')}</button>`) + shown.map((p) => `<button type="button" class="item" data-pin="${p.id}">${img(p.photos[0], 330, '', listSizes())}<span><b>${named(p)}</b><span class="spot">${esc(city(p.city))}${here ? ` · <em>${away(p)}</em>` : ''}</span><span class="kinds">${kindsOf(p)}</span></span></button>`).join('') + (others.length ? `<p class="dots">${others.length === 1 ? tr('1 more playground is a green dot on the map.') : T`${others.length} more playgrounds are green dots on the map.`}</p>` : '') + (shown.length || others.length ? '' : byPhoto() && hits?.q !== state.q ? `<p class="none wrap searching">${tr('Looking through the photos…')}</p>` : `<div class="none wrap"><p>${tr(noneText())}</p><button type="button" id="clear">${tr('Show all places')}</button></div>`) + `<p id="nowhere" hidden>${tr('No places in this part of the map. Move or zoom out to find some.')}</p>`;
-  $('#side').scrollTo(0, 0);
+  $('#side').scrollTo(0, 0); map.invalidateSize({ pan: false }); // the list has its height only now
   // A new order alone leaves the map where it is. By distance, it shows the visitor and the closest places.
   if ((shown.length || others.length || state.within) && !sameSet) map.fitBounds(L.latLngBounds(state.within ? ((b) => [b.getSouthWest(), b.getNorthEast()])(L.latLng(here).toBounds(state.within * 3218.7)) : nearMe() ? [here, ...shown.slice(0, 8).map((p) => p.at)] : (shown.length ? shown : others).map((p) => p.at)), { padding: [40, 40], maxZoom: 13, animate: false });
   dealCards(); listInView();
