@@ -333,6 +333,7 @@ export const apps = [
     note: 'Free, with no account. Works offline.',
     cover: { file: 'caller-directory-find.webp', at: '0 0', alt: 'Caller Directory on three iPhones: the groups, a search and the details of a library' },
     shots: [
+      { file: 'caller-directory-incoming.webp', w: 1800, h: 1240, name: 'Incoming call', text: 'When a number is in a group you switched on, its name shows on the call screen.', alt: 'An iPhone with an incoming call from an example number, showing 📚 Test User · Some Co and “Identified by Caller Directory”.' },
       { file: 'caller-directory-find.webp', w: 1800, h: 1240, name: 'Directory', text: 'Choose the groups calls use, search all of them, and open a caller for its details.', alt: 'Three iPhone screens: the list of groups, search results for “branch library”, and the details of a library.' },
       { file: 'caller-directory-calls.webp', w: 1800, h: 1240, name: 'Look up and prefix', text: 'Look up a number that called you, and choose what is shown before each name.', alt: 'Two iPhone screens: matches for a partly typed number, and the app’s settings with 📚 as the prefix for all calls.' },
     ],
