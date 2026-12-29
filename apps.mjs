@@ -435,6 +435,7 @@ export const apps = [
   },
   {
     slug: 'bay-area-chinese-food',
+    unlisted: true, // not on the home page or in the menus, only at its own address
     ownPage: true, // docs/bay-area-chinese-food/ is the site itself, copied from the BayAreaRestaurant project
     search: { title: 'Bay Area Chinese Restaurants', text: 'Menus of Chinese restaurants around San Francisco Bay, with dish photos, reviews and a map. Search one dish across restaurants.', category: 'TravelApplication' },
     name: 'Bay Area Chinese Food',

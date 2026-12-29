@@ -4,6 +4,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { apps } from './apps.mjs';
 import { dictionary, privacy, support } from './texts.mjs';
 
+const shown = apps.filter((a) => !a.unlisted);
+
 process.chdir(import.meta.dirname);
 // Browsers keep the style and script for a while. A new address after each change keeps them in step with the page.
 const stamp = async (file) => createHash('sha256').update(await readFile(`docs/${file}`)).digest('hex').slice(0, 8);
@@ -40,13 +42,13 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">
 <header class="top"><div class="wrap">
   <a class="brand" href="${root || './'}"><img src="${root}img/oftensoft.svg" width="32" height="32" alt="">OftenSoft</a>
   ${path ? '' : '<a class="games" href="https://game.oftensoft.com/">Games</a>\n  '}<details class="menu"><summary>Apps</summary>
-    <nav aria-label="Apps">${apps.map((a) => `
+    <nav aria-label="Apps">${shown.map((a) => `
       <a href="${root}${a.slug}/"${a === current ? ' aria-current="page"' : ''}>${icon(a, root, 40)}<span><b>${esc(a.name)}</b>${a.kind}</span></a>`).join('')}
     </nav>
   </details>
 </div></header>
 ${body}
-<footer><div class="wrap"><a class="brand" href="${root || './'}">OftenSoft</a>${apps.map((a) => `<a href="${root}${a.slug}/">${esc(a.name)}</a>`).join('')}</div></footer>
+<footer><div class="wrap"><a class="brand" href="${root || './'}">OftenSoft</a>${shown.map((a) => `<a href="${root}${a.slug}/">${esc(a.name)}</a>`).join('')}</div></footer>
 <script src="${root}site.js?${version.js}"></script>
 </body>
 </html>
@@ -73,12 +75,12 @@ const home = page({
   data: [
     { '@type': 'WebSite', '@id': `${SITE}#site`, name: 'OftenSoft', alternateName: ['Often Soft', 'oftensoft.com'], url: SITE, publisher: { '@id': maker['@id'] } },
     maker,
-    { '@type': 'ItemList', itemListElement: apps.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: `${SITE}${a.slug}/` })) },
+    { '@type': 'ItemList', itemListElement: shown.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: `${SITE}${a.slug}/` })) },
   ],
   body: `<main class="wrap">
   <h1>Free apps for Mac, iPhone and Chrome</h1>
   <p class="intro">Small tools for things you do often: find a file, clear a full disk, listen to an article, learn new English words, keep track of quotes.</p>
-  <ul class="gallery">${apps.map((a) => `
+  <ul class="gallery">${shown.map((a) => `
     <li><a class="tile ${a.look}" href="${a.slug}/">
       <span class="about">${icon(a, '', 64)}<strong>${esc(a.name)}</strong><span>${esc(a.tagline)}</span><small>${a.kind}. ${status(a)}.</small></span>
       <span class="cover"><img src="img/${a.cover.file}" width="${a.shots[0].w}" height="${a.shots[0].h}" alt="${esc(a.cover.alt)}" style="object-position:${a.cover.at}"></span>
