@@ -24,6 +24,8 @@ It rewrites the HTML in `docs/`. The style, script and pictures in `docs/` are e
 
 `docs/bay-area-chinese-food/` is the Bay Area Chinese Food website, also without a page about it. It is `unlisted` in `apps.mjs`: its address works, but the home page and menus do not link to it. To update it, run `tools/publish.sh` in the BayAreaRestaurant project, then `node build.mjs` here.
 
+`docs/homestock/` is only for the Google sign-in of HomeStock, a private family app, which needs a home page and a privacy policy. It is `unlisted` and `plain` in `apps.mjs`: text only, and not on the home page, in the menus or in the sitemap.
+
 - **Support pages and privacy policies** are in `texts.mjs`.
 
 To look at it locally: `python3 -m http.server -d docs 8123`

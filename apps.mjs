@@ -447,4 +447,15 @@ export const apps = [
     cover: { file: 'bay-area-chinese-food-list.webp', at: '0 0', alt: 'Bay Area Chinese Food showing photos of mapo tofu and the restaurants that serve it' },
     shots: [{ file: 'bay-area-chinese-food-list.webp', w: 1800, h: 1200 }],
   },
+  {
+    slug: 'homestock',
+    unlisted: true, // a private family app; Google sign-in needs these addresses
+    plain: true, // only text, from `about` in texts.mjs
+    name: 'HomeStock',
+    kind: 'family inventory app for Android and iPhone',
+    icon: 'homestock.png',
+    look: 'blue',
+    cover: { file: 'homestock.png' },
+    shots: [],
+  },
 ];

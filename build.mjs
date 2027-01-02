@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { apps } from './apps.mjs';
-import { dictionary, privacy, support } from './texts.mjs';
+import { about, dictionary, privacy, support } from './texts.mjs';
 
 const shown = apps.filter((a) => !a.unlisted);
 
@@ -186,6 +186,17 @@ const textPage = (a, path, title, description, lead, parts) => page({
 </main>`,
 });
 
+const plainPage = (a) => page({
+  root: '../', path: `${a.slug}/`, look: a.look, current: a, title: a.name, description: about[a.slug].description,
+  body: `<main class="wrap policy">
+  <h1>${esc(a.name)}</h1>
+  <p>${about[a.slug].lead}</p>${about[a.slug].parts.map(([h, ...texts]) => `
+  <h2>${esc(h)}</h2>${texts.map((t) => `
+  <p>${t}</p>`).join('')}`).join('')}
+  <p class="links"><a href="privacy/">Privacy policy</a><a href="support/">Support</a></p>
+</main>`,
+});
+
 const kindOf = (a) => `${a.kind.startsWith('iPhone') ? 'an' : 'a'} ${a.kind}`;
 
 // GitHub Pages shows this for any missing address, at any depth, so its links start at the domain.
@@ -201,7 +212,7 @@ const listed = [];
 async function publish(path, html) {
   const old = await readFile(`docs/${path}index.html`, 'utf8').catch(() => '');
   const date = before.match(new RegExp(`<loc>${SITE}${path}</loc><lastmod>([^<]+)`))?.[1];
-  listed.push(`<url><loc>${SITE}${path}</loc><lastmod>${old === html && date ? date : today}</lastmod></url>`);
+  if (!apps.some((a) => a.plain && path.startsWith(`${a.slug}/`))) listed.push(`<url><loc>${SITE}${path}</loc><lastmod>${old === html && date ? date : today}</lastmod></url>`);
   await mkdir(`docs/${path}`, { recursive: true });
   await writeFile(`docs/${path}index.html`, html);
 }
@@ -209,7 +220,7 @@ async function publish(path, html) {
 await publish('', home);
 await writeFile('docs/404.html', missing);
 for (const a of apps) {
-  await publish(`${a.slug}/`, a.ownPage ? await readFile(`docs/${a.slug}/index.html`, 'utf8') : appPage(a));
+  await publish(`${a.slug}/`, a.ownPage ? await readFile(`docs/${a.slug}/index.html`, 'utf8') : a.plain ? plainPage(a) : appPage(a));
   const [policy, help] = [privacy[a.slug], support[a.slug]];
   if (policy) await publish(`${a.slug}/privacy/`, textPage(a, 'privacy', 'Privacy policy', `What ${a.name} does with your data.`, `${esc(a.name)}, ${kindOf(a)}${a.companion ? `, and ${esc(a.companion)}` : ''}. Last updated ${policy.date}.`, policy.parts));
   if (help) await publish(`${a.slug}/support/`, textPage(a, 'support', 'Support', `Answers and help for ${a.name}.`, `Help for ${esc(a.name)}, ${kindOf(a)}${a.companion ? `, and ${esc(a.companion)}` : ''}.`, help));

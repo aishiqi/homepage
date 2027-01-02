@@ -1,5 +1,30 @@
 // The support pages and privacy policies, by app. The texts are HTML. Change the date of a policy with its text.
+/** The pages of apps marked `plain` in apps.mjs. */
+export const about = {
+  'homestock': {
+    description: 'HomeStock keeps track of a family’s things with RFID tags, and checks that a bag is fully packed.',
+    lead: 'HomeStock helps a family keep track of its things, and check that nothing is missing from a bag before leaving home.',
+    parts: [
+      ['What it does', 'You give things a name, a picture and an RFID tag, and combine them into kits such as a backpack. A handheld RFID scanner then shows what is there, what is missing and what should not be inside. The iPhone app shows and edits the same list, without scanning.'],
+      ['Why it asks for Google Drive', 'Connecting Google Drive is optional. HomeStock then saves the list and its pictures in a folder called HomeStock in your own Google Drive, so that your devices show the same things. It can only open files it created itself, and none of your other files.'],
+      ['Who it is for', 'HomeStock is a private app for one family. It is not offered for download.'],
+    ],
+  },
+};
+
 export const privacy = {
+  'homestock': {
+    date: '1 January 2027',
+    parts: [
+      ['In short', 'Your inventory stays on your devices, and in your own Google Drive if you connect it. There is no advertising and no tracking. The developer runs no server that receives your data, and does not collect or sell it.'],
+      ['What is saved', 'On your device: the things and kits you add with their names, notes, pictures and tag numbers, the history of your checks, and your settings. If you back up your device, this data can be part of the backup.'],
+      ['Camera and pictures', 'The app uses the camera or opens a picture only when you add one to an item.'],
+      ['Google Drive, only if you connect it', 'The inventory, its pictures, the history of checks and the names of your devices are then also stored in a folder called HomeStock in your own Google Drive, to bring them to your other devices. The app asks only for access to files it created itself. It cannot see any of your other files. Google’s access token is kept on your device. The data goes directly between your device and Google, whose own privacy policy applies. Anyone who can use that Google account can see the folder.'],
+      ['How Google data is used', 'Only to keep the inventory the same on your devices. It is not passed on to anyone, not used for advertising, and no person reads it. HomeStock’s use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.'],
+      ['Deleting your data', 'Deleting the app deletes what it saved on the device. The data in Google Drive stays until you delete the HomeStock folder there. You can withdraw the access at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.'],
+      ['Changes and questions', 'Changes to this policy are posted here with a new date. For questions, see the <a href="../support/">support page</a>.'],
+    ],
+  },
   'bay-area-places': {
     date: '28 December 2026',
     parts: [
@@ -44,6 +69,11 @@ export const privacy = {
 };
 
 export const support = {
+  'homestock': [
+    ['Devices do not show the same things', 'Connect every device to the same Google account in Settings, and check that it is online.'],
+    ['“Google hasn’t verified this app”', 'HomeStock is a private family app and has not been through Google’s review. Continue only if you belong to the family that uses it.'],
+    ['Questions', 'HomeStock is used by one family only. Please ask the family member who set it up for you.'],
+  ],
   'bay-area-places': [
     ['How do I search by what is in the photos?', 'Tap the picture icon in the search box, type what you want to see, such as “lighthouse”, and press Return. It needs a connection.'],
     ['How do I see what is near me?', 'Open the map and tap the arrow button, or choose a distance under Filter. Allow the location when you are asked. If you said no before, you can change it in your device’s settings.'],
